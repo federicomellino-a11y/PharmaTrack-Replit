@@ -1,0 +1,34 @@
+/* App-specific overrides - main styles are in index.css */
+
+/* Ensure dropdowns have correct z-index */
+[data-radix-popper-content-wrapper] {
+  z-index: 100 !important;
+}
+
+/* Leaflet map fixes */
+.leaflet-container {
+  font-family: inherit;
+  z-index: 0;
+}
+.leaflet-control-attribution {
+  font-size: 10px !important;
+}
+
+/* Better focus rings */
+:focus-visible {
+  outline: 2px solid hsl(var(--primary));
+  outline-offset: 2px;
+}
+
+/* Smooth transitions for theme */
+*, *::before, *::after {
+  transition-property: background-color, border-color, color, fill, stroke;
+  transition-duration: 150ms;
+  transition-timing-function: ease;
+}
+
+/* Override transition for animations */
+.animate-slide-up, .animate-fade-in-up, .animate-scale-in,
+.animate-float, .animate-marquee, .spinner {
+  transition: none !important;
+}
