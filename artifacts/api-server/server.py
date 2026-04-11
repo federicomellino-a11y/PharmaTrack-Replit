@@ -29,8 +29,8 @@ ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / '.env')
 
 # MongoDB connection
-mongo_url = os.environ['MONGO_URL']
-database_name = os.environ['DB_NAME']
+mongo_url = os.environ['MONGO_URL'].strip()
+database_name = os.environ['DB_NAME'].strip()
 client = AsyncIOMotorClient(mongo_url)
 db = client[database_name]
 
