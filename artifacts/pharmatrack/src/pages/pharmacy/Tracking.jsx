@@ -12,7 +12,7 @@ import { ScrollArea } from '../../components/ui/scroll-area';
 import { useSocket } from '../../contexts/SocketContext';
 import { useAuth } from '../../contexts/AuthContext';
 import {
-  MapPin, Truck, Package, RefreshCw, AlertTriangle, LocateFixed
+  MapPin, Truck, Package, RefreshCw, AlertTriangle, LocateFixed, Building2
 } from 'lucide-react';
 import { toast } from 'sonner';
 import 'leaflet/dist/leaflet.css';
@@ -26,6 +26,16 @@ L.Icon.Default.mergeOptions({
   iconUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-icon.png',
   shadowUrl: 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.7.1/images/marker-shadow.png',
 });
+
+// Haversine formula — returns km
+function haversineKm(lat1, lng1, lat2, lng2) {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) ** 2
+    + Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLng / 2) ** 2;
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
 
 const driverIcon = new L.DivIcon({
   className: 'custom-driver-marker',
@@ -50,6 +60,28 @@ const driverIcon = new L.DivIcon({
 </div>`,
   iconSize: [36, 36],
   iconAnchor: [18, 18],
+});
+
+const pharmacyIcon = new L.DivIcon({
+  className: 'custom-pharmacy-marker',
+  html: `<div style="
+  background: #F59E0B;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 3px solid white;
+  box-shadow: 0 0 16px rgba(245,158,11,0.6);
+">
+  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="white" stroke-width="2.5">
+    <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+    <polyline points="9 22 9 12 15 12 15 22"/>
+  </svg>
+</div>`,
+  iconSize: [32, 32],
+  iconAnchor: [16, 16],
 });
 
 const deliveryIcon = new L.DivIcon({
@@ -108,6 +140,7 @@ export default function TrackingPage() {
   const [loading, setLoading] = useState(true);
   const [selectedDriver, setSelectedDriver] = useState(null);
   const [mapCenter, setMapCenter] = useState([40.8833, 14.4761]);
+  const [pharmacyCoords, setPharmacyCoords] = useState(null);
 
   useEffect(() => {
     fetchData();
@@ -120,6 +153,7 @@ export default function TrackingPage() {
       const coords = await geocodeWithRateLimit(user?.pharmacy_address);
       if (mounted && coords) {
         setMapCenter([coords.lat, coords.lng]);
+        setPharmacyCoords(coords);
       }
     };
 
@@ -274,6 +308,17 @@ export default function TrackingPage() {
                   </Marker>
                 ))}
 
+                {pharmacyCoords && (
+                  <Marker position={[pharmacyCoords.lat, pharmacyCoords.lng]} icon={pharmacyIcon}>
+                    <Popup>
+                      <div className="text-center p-2">
+                        <p className="font-bold text-base">{user?.pharmacy_name || 'La tua farmacia'}</p>
+                        <p className="text-sm text-gray-600">{user?.pharmacy_address}</p>
+                      </div>
+                    </Popup>
+                  </Marker>
+                )}
+
                 {Object.entries(safeDeliveryCoords).map(([deliveryId, coords]) => {
                   const delivery = safeDeliveries.find((item) => item.delivery_id === deliveryId);
                   if (!delivery) return null;
@@ -363,6 +408,11 @@ export default function TrackingPage() {
                     <div className="space-y-2">
                       {activeDeliveries.slice(0, 10).map((delivery) => {
                         const driver = safeDrivers.find((item) => item.driver_id === delivery.driver_id);
+                        const delivCoords = safeDeliveryCoords[delivery.delivery_id];
+                        let distanceKm = null;
+                        if (driver?.current_lat && driver?.current_lng && delivCoords) {
+                          distanceKm = haversineKm(driver.current_lat, driver.current_lng, delivCoords.lat, delivCoords.lng);
+                        }
                         return (
                           <div key={delivery.delivery_id} className="p-3 rounded-lg/50">
                             <div className="flex items-start justify-between mb-1">
@@ -375,12 +425,19 @@ export default function TrackingPage() {
                               <MapPin className="w-3 h-3" />
                               {delivery.customer_address.substring(0, 25)}...
                             </p>
-                            {driver && (
-                              <p className="text-xs text-teal-400 flex items-center gap-1">
-                                <Truck className="w-3 h-3" />
-                                {driver.name}
-                              </p>
-                            )}
+                            <div className="flex items-center justify-between">
+                              {driver && (
+                                <p className="text-xs text-teal-400 flex items-center gap-1">
+                                  <Truck className="w-3 h-3" />
+                                  {driver.name}
+                                </p>
+                              )}
+                              {distanceKm !== null && (
+                                <p className="text-xs text-amber-400 font-semibold">
+                                  {distanceKm < 1 ? `${Math.round(distanceKm * 1000)}m` : `${distanceKm.toFixed(1)}km`}
+                                </p>
+                              )}
+                            </div>
                           </div>
                         );
                       })}
@@ -392,7 +449,11 @@ export default function TrackingPage() {
 
             <div className="p-3 border-t">
               <p className="text-xs text-zinc-500 mb-2">Legenda</p>
-              <div className="flex gap-4 text-xs">
+              <div className="flex flex-wrap gap-3 text-xs">
+                <div className="flex items-center gap-1">
+                  <div className="w-3 h-3 rounded-full bg-amber-400"></div>
+                  <span className="text-zinc-400">Farmacia</span>
+                </div>
                 <div className="flex items-center gap-1">
                   <div className="w-3 h-3 rounded-full bg-teal-400"></div>
                   <span className="text-zinc-400">Fattorino</span>

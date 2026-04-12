@@ -15,11 +15,27 @@ import {
  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from '../../components/ui/dialog';
 import {
- Search, Plus, Pencil, Trash2, Truck, Phone, Mail, Eye, EyeOff
+ Search, Plus, Pencil, Trash2, Truck, Phone, Mail, Eye, EyeOff,
+ Copy, Check, Zap, KeyRound
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ensureArray } from '@/lib/collections';
 
+const generatePassword = () => {
+ const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+ const lower = 'abcdefghjkmnpqrstuvwxyz';
+ const digits = '23456789';
+ const special = '!@#$%';
+ const all = upper + lower + digits + special;
+ let pwd = [
+   upper[Math.floor(Math.random() * upper.length)],
+   lower[Math.floor(Math.random() * lower.length)],
+   digits[Math.floor(Math.random() * digits.length)],
+   special[Math.floor(Math.random() * special.length)],
+ ];
+ for (let i = 0; i < 6; i++) pwd.push(all[Math.floor(Math.random() * all.length)]);
+ return pwd.sort(() => Math.random() - 0.5).join('');
+};
 
 export default function DriversPage() {
  const [drivers, setDrivers] = useState([]);
@@ -28,6 +44,8 @@ export default function DriversPage() {
  const [dialogOpen, setDialogOpen] = useState(false);
  const [editingDriver, setEditingDriver] = useState(null);
  const [showPassword, setShowPassword] = useState(false);
+ const [credentialsDialog, setCredentialsDialog] = useState(null);
+ const [copied, setCopied] = useState('');
  const [formData, setFormData] = useState({
  name: '',
  phone: '',
@@ -59,15 +77,28 @@ export default function DriversPage() {
  if (!updateData.password) delete updateData.password;
  await axios.put(`${API}/drivers/${editingDriver.driver_id}`, updateData, { withCredentials: true });
  toast.success('Fattorino aggiornato');
- } else {
- await axios.post(`${API}/drivers`, formData, { withCredentials: true });
- toast.success('Fattorino creato');
- }
  setDialogOpen(false);
  resetForm();
  fetchDrivers();
+ } else {
+ await axios.post(`${API}/drivers`, formData, { withCredentials: true });
+ setDialogOpen(false);
+ setCredentialsDialog({ name: formData.name, email: formData.email, password: formData.password });
+ resetForm();
+ fetchDrivers();
+ }
  } catch (err) {
  toast.error(err.response?.data?.detail || 'Errore');
+ }
+ };
+
+ const copyToClipboard = async (text, key) => {
+ try {
+ await navigator.clipboard.writeText(text);
+ setCopied(key);
+ setTimeout(() => setCopied(''), 2000);
+ } catch {
+ toast.error('Copia non riuscita');
  }
  };
 
@@ -314,7 +345,8 @@ export default function DriversPage() {
  <Label htmlFor="password">
  Password {editingDriver ? '(lascia vuoto per non modificare)' : '*'}
  </Label>
- <div className="relative">
+ <div className="flex gap-2">
+ <div className="relative flex-1">
  <Input
  id="password"
  type={showPassword ? 'text' : 'password'}
@@ -323,6 +355,7 @@ export default function DriversPage() {
  placeholder="••••••••"
  required={!editingDriver}
  className="pr-10"
+ autoComplete="new-password"
  data-testid="driver-password-input"
  />
  <button
@@ -332,6 +365,21 @@ export default function DriversPage() {
  >
  {showPassword ? <EyeOff className="w-4 h-4"/> : <Eye className="w-4 h-4"/>}
  </button>
+ </div>
+ <Button
+ type="button"
+ variant="outline"
+ size="sm"
+ className="shrink-0 gap-1 border-teal-500/40 text-teal-400 hover:bg-teal-500/10"
+ onClick={() => {
+   const pwd = generatePassword();
+   setFormData(f => ({ ...f, password: pwd }));
+   setShowPassword(true);
+ }}
+ title="Genera password sicura"
+ >
+ <Zap className="w-3.5 h-3.5" />Genera
+ </Button>
  </div>
  </div>
  <div className="form-group">
@@ -372,6 +420,57 @@ export default function DriversPage() {
  </form>
  </DialogContent>
  </Dialog>
+ </div>
+
+ {/* Credentials Dialog (shown after creating a new driver) */}
+ <Dialog open={!!credentialsDialog} onOpenChange={() => setCredentialsDialog(null)}>
+ <DialogContent className="max-w-md">
+ <DialogHeader>
+ <DialogTitle className="flex items-center gap-2 text-white">
+ <KeyRound className="w-5 h-5 text-teal-400" />
+ Fattorino creato!
+ </DialogTitle>
+ </DialogHeader>
+ <div className="space-y-4 py-2">
+ <p className="text-sm text-zinc-400">
+ Condividi queste credenziali con <span className="text-white font-semibold">{credentialsDialog?.name}</span> per permettergli di accedere all'app.
+ </p>
+ <div className="space-y-2">
+ <Label className="text-zinc-400 text-xs uppercase tracking-wide">Email</Label>
+ <div className="flex items-center gap-2 bg-zinc-800 rounded-lg px-3 py-2">
+ <span className="flex-1 text-sm text-white font-mono">{credentialsDialog?.email}</span>
+ <button type="button" onClick={() => copyToClipboard(credentialsDialog?.email, 'email')}
+ className="text-zinc-400 hover:text-teal-400 transition-colors">
+ {copied === 'email' ? <Check className="w-4 h-4 text-teal-400" /> : <Copy className="w-4 h-4" />}
+ </button>
+ </div>
+ </div>
+ <div className="space-y-2">
+ <Label className="text-zinc-400 text-xs uppercase tracking-wide">Password</Label>
+ <div className="flex items-center gap-2 bg-zinc-800 rounded-lg px-3 py-2">
+ <span className="flex-1 text-sm text-white font-mono">{credentialsDialog?.password}</span>
+ <button type="button" onClick={() => copyToClipboard(credentialsDialog?.password, 'pwd')}
+ className="text-zinc-400 hover:text-teal-400 transition-colors">
+ {copied === 'pwd' ? <Check className="w-4 h-4 text-teal-400" /> : <Copy className="w-4 h-4" />}
+ </button>
+ </div>
+ </div>
+ <button type="button"
+ onClick={() => copyToClipboard(`Email: ${credentialsDialog?.email}\nPassword: ${credentialsDialog?.password}`, 'all')}
+ className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl border border-teal-500/30 text-teal-400 hover:bg-teal-500/10 transition-colors text-sm font-medium">
+ {copied === 'all' ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+ {copied === 'all' ? 'Copiato!' : 'Copia tutto'}
+ </button>
+ <p className="text-xs text-zinc-500 text-center">Salva queste credenziali — non potrai recuperare la password in seguito.</p>
+ </div>
+ <DialogFooter>
+ <Button onClick={() => setCredentialsDialog(null)} className="bg-teal-500 hover:bg-teal-600 text-black w-full">
+ Fatto
+ </Button>
+ </DialogFooter>
+ </DialogContent>
+ </Dialog>
+
  </div>
  </Layout>
  );

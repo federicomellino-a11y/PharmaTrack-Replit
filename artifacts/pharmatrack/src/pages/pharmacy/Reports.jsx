@@ -8,8 +8,9 @@ import {
   BarChart, Bar, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid,
   Tooltip, ResponsiveContainer
 } from 'recharts';
+import { Button } from '../../components/ui/button';
 import {
-  Euro, Package, TrendingUp, Truck, CreditCard, Banknote, Trophy
+  Euro, Package, TrendingUp, Truck, CreditCard, Banknote, Trophy, Download
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ensureArray, ensureObject } from '@/lib/collections';
@@ -23,6 +24,50 @@ const EmptyState = ({ title, hint }) => (
     <p className="mt-1 text-sm text-muted-foreground">{hint}</p>
   </div>
 );
+
+const exportCSV = (report, period) => {
+  if (!report) { toast.error('Nessun dato da esportare'); return; }
+  const rows = [];
+  const periodLabel = { week: 'Settimana', month: 'Mese', year: 'Anno' }[period] || period;
+
+  rows.push(['PharmaTrack - Report Consegne']);
+  rows.push([`Periodo: ${periodLabel}`]);
+  rows.push([`Generato il: ${new Date().toLocaleString('it-IT')}`]);
+  rows.push([]);
+
+  rows.push(['RIEPILOGO']);
+  rows.push(['Fatturato totale', `€${(report.total_revenue || 0).toFixed(2)}`]);
+  rows.push(['Totale consegne', report.total_deliveries || 0]);
+  rows.push(['Valore medio ordine', `€${(report.avg_order_value || 0).toFixed(2)}`]);
+  rows.push(['Contanti', report.payment_breakdown?.cash || 0]);
+  rows.push(['POS', report.payment_breakdown?.pos || 0]);
+  rows.push([]);
+
+  const topCustomers = ensureArray(report.top_customers);
+  if (topCustomers.length > 0) {
+    rows.push(['TOP CLIENTI']);
+    rows.push(['Nome', 'Consegne', 'Fatturato']);
+    topCustomers.forEach(c => rows.push([c.name, c.deliveries, `€${(c.revenue || 0).toFixed(2)}`]));
+    rows.push([]);
+  }
+
+  const topDrivers = ensureArray(report.top_drivers);
+  if (topDrivers.length > 0) {
+    rows.push(['PERFORMANCE FATTORINI']);
+    rows.push(['Nome', 'Consegne', 'Fatturato gestito']);
+    topDrivers.forEach(d => rows.push([d.name, d.deliveries, `€${(d.revenue || 0).toFixed(2)}`]));
+  }
+
+  const csvContent = rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+  const blob = new Blob(['\uFEFF' + csvContent], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `pharmatrack-report-${period}-${new Date().toISOString().slice(0,10)}.csv`;
+  link.click();
+  URL.revokeObjectURL(url);
+  toast.success('CSV esportato con successo');
+};
 
 export default function ReportsPage() {
   const [report, setReport] = useState(null);
@@ -76,13 +121,18 @@ export default function ReportsPage() {
             <h1 className="text-2xl font-bold">Report & Statistiche</h1>
             <p className="text-muted-foreground">Analisi dettagliata delle performance</p>
           </div>
-          <Tabs value={period} onValueChange={setPeriod}>
+          <div className="flex items-center gap-3">
+            <Button variant="outline" size="sm" onClick={() => exportCSV(report, period)} className="gap-2">
+              <Download className="w-4 h-4" />Esporta CSV
+            </Button>
+            <Tabs value={period} onValueChange={setPeriod}>
             <TabsList>
               <TabsTrigger value="week">Settimana</TabsTrigger>
               <TabsTrigger value="month">Mese</TabsTrigger>
               <TabsTrigger value="year">Anno</TabsTrigger>
             </TabsList>
           </Tabs>
+          </div>
         </div>
 
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
