@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import axios from 'axios';
 import { API } from '@/lib/config';
@@ -141,6 +141,7 @@ export default function TrackingPage() {
   const [selectedDriver, setSelectedDriver] = useState(null);
   const [mapCenter, setMapCenter] = useState([40.8833, 14.4761]);
   const [pharmacyCoords, setPharmacyCoords] = useState(null);
+  const mapKey = useRef(`map-${Date.now()}`);
 
   useEffect(() => {
     fetchData();
@@ -292,7 +293,7 @@ export default function TrackingPage() {
         <div className="flex flex-col lg:flex-row gap-4 mobile-full-height">
           <Card className="flex-1 bg-card border-border overflow-hidden min-h-[50vh] lg:min-h-0">
             <div className="h-full min-h-[300px] md:min-h-[400px] lg:min-h-full">
-              <MapContainer center={mapCenter} zoom={13} className="h-full w-full" zoomControl>
+              <MapContainer key={mapKey.current} center={mapCenter} zoom={13} className="h-full w-full" zoomControl>
                 <TileLayer attribution='&copy; OpenStreetMap contributors' url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
                 <MapUpdater center={mapCenter} />
 
