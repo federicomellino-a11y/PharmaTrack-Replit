@@ -86,6 +86,7 @@ export default function DriverLogin() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="tuaemail@esempio.com"
                     required
+                    autoComplete="email"
                     className="pl-10 bg-zinc-800 border-zinc-700"
                     data-testid="driver-email-login"
                   />
@@ -103,6 +104,7 @@ export default function DriverLogin() {
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••"
                     required
+                    autoComplete="current-password"
                     className="pl-10 bg-zinc-800 border-zinc-700"
                     data-testid="driver-password-login"
                   />

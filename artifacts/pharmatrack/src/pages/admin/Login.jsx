@@ -71,7 +71,7 @@ export default function AdminLoginPage() {
                 <Label htmlFor="admin-email">Email admin</Label>
                 <div className="relative">
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input id="admin-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-10" required />
+                  <Input id="admin-email" type="email" value={email} onChange={(e) => setEmail(e.target.value)} className="pl-10" required autoComplete="email" />
                 </div>
               </div>
 
@@ -79,7 +79,7 @@ export default function AdminLoginPage() {
                 <Label htmlFor="admin-password">Password</Label>
                 <div className="relative">
                   <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                  <Input id="admin-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-10" required />
+                  <Input id="admin-password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} className="pl-10" required autoComplete="current-password" />
                 </div>
               </div>
 
