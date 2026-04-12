@@ -1704,6 +1704,24 @@ else:
     )
 
 app.include_router(api_router)
+async def safe_create_index(collection, keys, **kwargs):
+    """Create an index, dropping any conflicting same-name index first."""
+    import pymongo.errors as _pe
+    name = kwargs.get("name")
+    try:
+        await collection.create_index(keys, **kwargs)
+    except (_pe.OperationFailure, _pe.DuplicateKeyError) as exc:
+        if name and "IndexKeySpecsConflict" in str(exc):
+            try:
+                await collection.drop_index(name)
+                logger.info("Dropped conflicting index '%s' on %s — recreating.", name, collection.name)
+                await collection.create_index(keys, **kwargs)
+            except Exception as drop_exc:
+                logger.warning("Could not recreate index '%s': %s", name, drop_exc)
+        else:
+            logger.warning("Index creation skipped (%s.%s): %s", collection.name, name or "?", exc)
+
+
 @app.on_event("startup")
 async def setup_indexes():
     import pymongo
@@ -1718,25 +1736,65 @@ async def setup_indexes():
                 await collection.update_one({"_id": session["_id"]}, {"$set": {"expires_at": expires_at}})
 
         await collection.delete_many({"expires_at": {"$lt": now}})
-        await collection.create_index([("expires_at", pymongo.ASCENDING)], expireAfterSeconds=0, name=f"{collection.name}_expires_ttl", background=True)
+        await safe_create_index(collection, [("expires_at", pymongo.ASCENDING)], expireAfterSeconds=0, name=f"{collection.name}_expires_ttl", background=True)
 
-    await db.user_sessions.create_index([("session_token", pymongo.ASCENDING)], unique=True, name="session_token_idx", background=True)
-    await db.driver_sessions.create_index([("session_token", pymongo.ASCENDING)], unique=True, name="drv_session_token_idx", background=True)
-    await db.admin_sessions.create_index([("session_token", pymongo.ASCENDING)], unique=True, name="admin_session_token_idx", background=True)
-    await db.users.create_index([("email", pymongo.ASCENDING)], unique=True, name="users_email_idx", background=True)
-    await db.users.create_index([("user_id", pymongo.ASCENDING)], name="users_user_id_idx", background=True)
-    await db.drivers.create_index([("pharmacy_id", pymongo.ASCENDING), ("is_active", pymongo.ASCENDING), ("created_at", pymongo.DESCENDING)], name="drivers_pharm_active_created_idx", background=True)
-    await db.drivers.create_index([("driver_id", pymongo.ASCENDING)], name="drivers_driver_id_idx", background=True)
-    await db.deliveries.create_index([("pharmacy_id", pymongo.ASCENDING), ("status", pymongo.ASCENDING), ("created_at", pymongo.DESCENDING)], name="deliveries_pharm_status_idx", background=True)
-    await db.deliveries.create_index([("driver_id", pymongo.ASCENDING), ("status", pymongo.ASCENDING), ("created_at", pymongo.DESCENDING)], name="deliveries_driver_status_idx", background=True)
-    await db.customers.create_index([("pharmacy_id", pymongo.ASCENDING), ("name", pymongo.ASCENDING)], name="customers_pharm_name_idx", background=True)
-    await db.messages.create_index([("pharmacy_id", pymongo.ASCENDING), ("driver_id", pymongo.ASCENDING), ("created_at", pymongo.DESCENDING)], name="messages_pharm_driver_created_idx", background=True)
-    await db.notifications.create_index([("user_id", pymongo.ASCENDING), ("user_type", pymongo.ASCENDING), ("created_at", pymongo.DESCENDING)], name="notifications_user_type_created_idx", background=True)
-    await db.notes.create_index([("pharmacy_id", pymongo.ASCENDING), ("pinned", pymongo.DESCENDING), ("created_at", pymongo.DESCENDING)], name="notes_pharm_pinned_created_idx", background=True)
-    await db.doctors_list.create_index([("pharmacy_id", pymongo.ASCENDING), ("name", pymongo.ASCENDING)], name="doctors_pharm_name_idx", background=True)
-    await db.useful_numbers.create_index([("pharmacy_id", pymongo.ASCENDING), ("category", pymongo.ASCENDING), ("name", pymongo.ASCENDING)], name="useful_numbers_pharm_category_name_idx", background=True)
-    await db.push_subscriptions.create_index([("user_id", pymongo.ASCENDING), ("user_type", pymongo.ASCENDING), ("endpoint", pymongo.ASCENDING)], unique=True, name="push_subscriptions_user_type_endpoint_idx", background=True)
-    await db.push_subscriptions.create_index([("updated_at", pymongo.DESCENDING)], name="push_subscriptions_updated_idx", background=True)
+    # ── Sessions ──────────────────────────────────────────────────────────────
+    await safe_create_index(db.user_sessions, [("session_token", pymongo.ASCENDING)], unique=True, name="session_token_idx", background=True)
+    await safe_create_index(db.driver_sessions, [("session_token", pymongo.ASCENDING)], unique=True, name="drv_session_token_idx", background=True)
+    await safe_create_index(db.admin_sessions, [("session_token", pymongo.ASCENDING)], unique=True, name="admin_session_token_idx", background=True)
+
+    # ── Users (pharmacies) ────────────────────────────────────────────────────
+    await safe_create_index(db.users, [("email", pymongo.ASCENDING)], unique=True, name="users_email_idx", background=True)
+    await safe_create_index(db.users, [("user_id", pymongo.ASCENDING)], unique=True, name="users_user_id_idx", background=True)
+    await safe_create_index(db.users, [("is_active", pymongo.ASCENDING), ("created_at", pymongo.DESCENDING)], name="users_active_created_idx", background=True)
+
+    # ── Drivers ───────────────────────────────────────────────────────────────
+    await safe_create_index(db.drivers, [("driver_id", pymongo.ASCENDING)], unique=True, name="drivers_driver_id_idx", background=True)
+    await safe_create_index(db.drivers, [("email", pymongo.ASCENDING)], unique=True, sparse=True, name="drivers_email_uniq_idx", background=True)
+    await safe_create_index(db.drivers, [("pharmacy_id", pymongo.ASCENDING), ("is_active", pymongo.ASCENDING), ("created_at", pymongo.DESCENDING)], name="drivers_pharm_active_created_idx", background=True)
+
+    # ── Customers ─────────────────────────────────────────────────────────────
+    await safe_create_index(db.customers, [("customer_id", pymongo.ASCENDING)], unique=True, name="customers_id_idx", background=True)
+    await safe_create_index(db.customers, [("pharmacy_id", pymongo.ASCENDING), ("name", pymongo.ASCENDING)], name="customers_pharm_name_idx", background=True)
+    await safe_create_index(db.customers, [("pharmacy_id", pymongo.ASCENDING), ("phone", pymongo.ASCENDING)], name="customers_pharm_phone_idx", background=True)
+    await safe_create_index(db.customers,
+        [("name", pymongo.TEXT), ("phone", pymongo.TEXT), ("email", pymongo.TEXT), ("address", pymongo.TEXT)],
+        name="customers_text_search_idx", background=True, default_language="italian"
+    )
+
+    # ── Deliveries ────────────────────────────────────────────────────────────
+    await safe_create_index(db.deliveries, [("delivery_id", pymongo.ASCENDING)], unique=True, name="deliveries_id_idx", background=True)
+    await safe_create_index(db.deliveries, [("pharmacy_id", pymongo.ASCENDING), ("status", pymongo.ASCENDING), ("created_at", pymongo.DESCENDING)], name="deliveries_pharm_status_idx", background=True)
+    await safe_create_index(db.deliveries, [("driver_id", pymongo.ASCENDING), ("status", pymongo.ASCENDING), ("created_at", pymongo.DESCENDING)], name="deliveries_driver_status_idx", background=True)
+    await safe_create_index(db.deliveries, [("pharmacy_id", pymongo.ASCENDING), ("customer_id", pymongo.ASCENDING), ("created_at", pymongo.DESCENDING)], name="deliveries_pharm_customer_idx", background=True)
+    await safe_create_index(db.deliveries, [("pharmacy_id", pymongo.ASCENDING), ("scheduled_date", pymongo.ASCENDING)], name="deliveries_scheduled_idx", sparse=True, background=True)
+    await safe_create_index(db.deliveries, [("pharmacy_id", pymongo.ASCENDING), ("created_at", pymongo.DESCENDING)], name="deliveries_pharm_date_idx", background=True)
+    await safe_create_index(db.deliveries,
+        [("customer_name", pymongo.TEXT), ("customer_address", pymongo.TEXT), ("notes", pymongo.TEXT)],
+        name="deliveries_text_search_idx", background=True, default_language="italian"
+    )
+
+    # ── Messages ──────────────────────────────────────────────────────────────
+    await safe_create_index(db.messages, [("pharmacy_id", pymongo.ASCENDING), ("driver_id", pymongo.ASCENDING), ("created_at", pymongo.DESCENDING)], name="messages_pharm_driver_created_idx", background=True)
+    await safe_create_index(db.messages, [("pharmacy_id", pymongo.ASCENDING), ("is_read", pymongo.ASCENDING)], name="messages_unread_idx", background=True)
+
+    # ── Notifications ─────────────────────────────────────────────────────────
+    await safe_create_index(db.notifications, [("user_id", pymongo.ASCENDING), ("user_type", pymongo.ASCENDING), ("created_at", pymongo.DESCENDING)], name="notifications_user_type_created_idx", background=True)
+    await safe_create_index(db.notifications, [("user_id", pymongo.ASCENDING), ("is_read", pymongo.ASCENDING)], name="notifications_unread_idx", background=True)
+
+    # ── Notes ─────────────────────────────────────────────────────────────────
+    await safe_create_index(db.notes, [("pharmacy_id", pymongo.ASCENDING), ("pinned", pymongo.DESCENDING), ("created_at", pymongo.DESCENDING)], name="notes_pharm_pinned_created_idx", background=True)
+
+    # ── Doctors list ──────────────────────────────────────────────────────────
+    await safe_create_index(db.doctors_list, [("pharmacy_id", pymongo.ASCENDING), ("name", pymongo.ASCENDING)], name="doctors_pharm_name_idx", background=True)
+    await safe_create_index(db.doctors_list, [("pharmacy_id", pymongo.ASCENDING), ("specialty", pymongo.ASCENDING)], name="doctors_pharm_specialty_idx", background=True)
+
+    # ── Useful numbers ────────────────────────────────────────────────────────
+    await safe_create_index(db.useful_numbers, [("pharmacy_id", pymongo.ASCENDING), ("category", pymongo.ASCENDING), ("name", pymongo.ASCENDING)], name="useful_numbers_pharm_category_name_idx", background=True)
+
+    # ── Push subscriptions ────────────────────────────────────────────────────
+    await safe_create_index(db.push_subscriptions, [("user_id", pymongo.ASCENDING), ("user_type", pymongo.ASCENDING), ("endpoint", pymongo.ASCENDING)], unique=True, name="push_subscriptions_user_type_endpoint_idx", background=True)
+    await safe_create_index(db.push_subscriptions, [("updated_at", pymongo.DESCENDING)], name="push_subscriptions_updated_idx", background=True)
 
     if ADMIN_EMAIL and ADMIN_PASSWORD:
         logger.info("Super admin configured for %s", ADMIN_EMAIL)
