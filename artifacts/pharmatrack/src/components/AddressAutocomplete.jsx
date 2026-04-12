@@ -5,8 +5,8 @@ import { Label } from './ui/label';
 import { ensureArray } from '@/lib/collections';
 
 const GOOGLE_KEY = import.meta.env.VITE_GOOGLE_MAPS_KEY || '';
+const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
 
-// Load Google Maps script once
 let googleLoaded = false;
 let googleLoadPromise = null;
 
@@ -42,12 +42,12 @@ export default function AddressAutocomplete({
   const autocompleteService = useRef(null);
   const placesService = useRef(null);
   const debounceRef = useRef(null);
+  const nominatimTimerRef = useRef(null);
 
   useEffect(() => { setQuery(value || ''); }, [value]);
 
   const safeSuggestions = ensureArray(suggestions);
 
-  // Load Google Maps on mount
   useEffect(() => {
     if (!GOOGLE_KEY) return;
     loadGoogleMaps().then(() => {
@@ -72,12 +72,7 @@ export default function AddressAutocomplete({
     }
     setLoading(true);
     autocompleteService.current.getPlacePredictions(
-      {
-        input: val,
-        componentRestrictions: { country: 'it' },
-        types: ['address'],
-        language: 'it',
-      },
+      { input: val, componentRestrictions: { country: 'it' }, types: ['address'], language: 'it' },
       (predictions, status) => {
         setLoading(false);
         if (status === window.google.maps.places.PlacesServiceStatus.OK && predictions) {
@@ -91,23 +86,84 @@ export default function AddressAutocomplete({
     );
   }, []);
 
+  const searchNominatim = useCallback(async (val) => {
+    if (val.length < 3) { setSuggestions([]); setOpen(false); return; }
+    setLoading(true);
+    try {
+      const params = new URLSearchParams({
+        format: 'json', limit: '6', addressdetails: '1', countrycodes: 'it', q: val,
+      });
+      const res = await fetch(`${NOMINATIM_URL}?${params}`, {
+        headers: { 'Accept-Language': 'it', Accept: 'application/json' },
+      });
+      const data = await res.json();
+      if (Array.isArray(data) && data.length > 0) {
+        const preds = data.map((item) => {
+          const road = item.address?.road || '';
+          const num = item.address?.house_number || '';
+          const city = item.address?.city || item.address?.town || item.address?.village || item.address?.municipality || '';
+          const postcode = item.address?.postcode || '';
+          const mainText = road ? `${road}${num ? ' ' + num : ''}` : item.display_name.split(',')[0];
+          const secondaryText = [city, postcode].filter(Boolean).join(', ');
+          return {
+            place_id: String(item.place_id),
+            description: item.display_name,
+            structured_formatting: { main_text: mainText, secondary_text: secondaryText },
+            lat: parseFloat(item.lat),
+            lng: parseFloat(item.lon),
+            isNominatim: true,
+          };
+        });
+        setSuggestions(preds);
+        setOpen(true);
+      } else {
+        setSuggestions([]); setOpen(false);
+      }
+    } catch {
+      setSuggestions([]); setOpen(false);
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   const handleChange = (e) => {
     const val = e.target.value;
     setQuery(val);
     onChange(val);
     clearTimeout(debounceRef.current);
+    clearTimeout(nominatimTimerRef.current);
     debounceRef.current = setTimeout(() => {
-      if (googleReady) searchGoogle(val);
-    }, 300);
+      if (GOOGLE_KEY && googleReady) {
+        searchGoogle(val);
+      } else {
+        nominatimTimerRef.current = setTimeout(() => searchNominatim(val), 300);
+      }
+    }, GOOGLE_KEY ? 0 : 100);
   };
 
-  const handleSelect = (prediction) => {
-    // Get full place details for formatted address
+  const handleSelectNominatim = (prediction) => {
+    const addr = [
+      prediction.structured_formatting.main_text,
+      prediction.structured_formatting.secondary_text,
+    ].filter(Boolean).join(', ');
+    setQuery(addr);
+    onChange(addr);
+    onAddressSelect?.({
+      address: addr,
+      lat: prediction.lat,
+      lng: prediction.lng,
+      placeId: null,
+      raw: prediction,
+    });
+    setSuggestions([]);
+    setOpen(false);
+  };
+
+  const handleSelectGoogle = (prediction) => {
     placesService.current.getDetails(
       { placeId: prediction.place_id, fields: ['formatted_address', 'address_components', 'geometry'] },
       (place, status) => {
         if (status === window.google.maps.places.PlacesServiceStatus.OK && place) {
-          // Build clean Italian address
           const components = place.address_components || [];
           const get = (type) => components.find(c => c.types.includes(type))?.long_name || '';
           const street = get('route');
@@ -132,22 +188,23 @@ export default function AddressAutocomplete({
           onChange(nextAddress);
           onAddressSelect?.(selection);
         } else {
-          // Fallback: use description
           const desc = prediction.description;
           setQuery(desc);
           onChange(desc);
-          onAddressSelect?.({
-            address: desc,
-            lat: null,
-            lng: null,
-            placeId: prediction.place_id,
-            raw: prediction,
-          });
+          onAddressSelect?.({ address: desc, lat: null, lng: null, placeId: prediction.place_id, raw: prediction });
         }
         setSuggestions([]);
         setOpen(false);
       }
     );
+  };
+
+  const handleSelect = (prediction) => {
+    if (prediction.isNominatim) {
+      handleSelectNominatim(prediction);
+    } else {
+      handleSelectGoogle(prediction);
+    }
   };
 
   return (
@@ -197,8 +254,11 @@ export default function AddressAutocomplete({
             );
           })}
           <li className="px-3 py-1.5 flex items-center justify-end gap-1">
-            <span className="text-[10px] text-muted-foreground/50">powered by</span>
-            <img src="https://maps.gstatic.com/mapfiles/api-3/images/powered-by-google-on-white3_hdpi.png" alt="Google" className="h-3 opacity-40" />
+            {GOOGLE_KEY && googleReady ? (
+              <img src="https://maps.gstatic.com/mapfiles/api-3/images/powered-by-google-on-white3_hdpi.png" alt="Google" className="h-3 opacity-40" />
+            ) : (
+              <span className="text-[10px] text-muted-foreground/50">© OpenStreetMap</span>
+            )}
           </li>
         </ul>
       )}
