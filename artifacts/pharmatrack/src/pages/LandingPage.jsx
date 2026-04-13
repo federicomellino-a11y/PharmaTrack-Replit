@@ -219,14 +219,13 @@ export default function LandingPage() {
       <section className="py-24 px-4 sm:px-6 lg:px-8">
         <div className="max-w-6xl mx-auto">
           <div className="text-center mb-14">
-            <p className="text-sm font-semibold text-primary uppercase tracking-wider mb-3">Tre portali dedicati</p>
-            <h2 className="text-3xl sm:text-4xl font-bold mb-4">Ognuno ha il suo spazio</h2>
+            <p className="text-sm font-semibold text-primary uppercase tracking-wider mb-3">Due portali dedicati</p>
+            <h2 className="text-3xl sm:text-4xl font-bold mb-4">Un'interfaccia per ogni ruolo</h2>
           </div>
-          <div className="grid sm:grid-cols-3 gap-6">
+          <div className="grid sm:grid-cols-2 gap-6 max-w-3xl mx-auto">
             {[
-              { icon: <HeartPulse className="w-6 h-6" />, title: 'Portale Farmacia', color: 'border-teal-500/30 bg-teal-500/5', iconColor: 'text-teal-600', points: ['Dashboard con mappa live', 'Gestione consegne e clienti', 'Chat con tutti i fattorini', 'Report e statistiche'] },
-              { icon: <Truck className="w-6 h-6" />, title: 'App Fattorino', color: 'border-blue-500/30 bg-blue-500/5', iconColor: 'text-blue-600', points: ['Lista consegne assegnate', 'Navigazione integrata', 'Chat diretta con la farmacia', 'Conferma consegna con firma'] },
-              { icon: <Shield className="w-6 h-6" />, title: 'Pannello Admin', color: 'border-purple-500/30 bg-purple-500/5', iconColor: 'text-purple-600', points: ['Supervisione tutte le farmacie', 'Gestione account e abbonamenti', 'Statistiche globali', 'Configurazione sistema'] },
+              { icon: <HeartPulse className="w-6 h-6" />, title: 'Portale Farmacia', color: 'border-teal-500/30 bg-teal-500/5', iconColor: 'text-teal-600', points: ['Dashboard con mappa live', 'Gestione consegne e clienti', 'Chat con tutti i fattorini', 'Report e statistiche avanzate'] },
+              { icon: <Truck className="w-6 h-6" />, title: 'App Fattorino', color: 'border-blue-500/30 bg-blue-500/5', iconColor: 'text-blue-600', points: ['Lista consegne assegnate', 'Navigazione Google Maps integrata', 'Chat diretta con la farmacia', 'Conferma consegna con firma digitale'] },
             ].map((p) => (
               <div key={p.title} className={`p-6 rounded-2xl border ${p.color}`}>
                 <div className={`w-12 h-12 rounded-xl bg-background/70 flex items-center justify-center mb-4 ${p.iconColor}`}>{p.icon}</div>

@@ -659,10 +659,9 @@ async def google_auth(data: GoogleAuthRequest, response: Response):
         logger.error("Google token verification failed: %s", exc)
         raise HTTPException(status_code=401, detail="Token Google non valido")
 
-    if payload.get("aud") != os.environ.get("GOOGLE_CLIENT_ID", ""):
-        google_client_id = os.environ.get("GOOGLE_CLIENT_ID", "")
-        if google_client_id and payload.get("aud") != google_client_id:
-            raise HTTPException(status_code=401, detail="Token Google non valido per questa applicazione")
+    google_client_id = os.environ.get("GOOGLE_CLIENT_ID") or os.environ.get("VITE_GOOGLE_CLIENT_ID")
+    if google_client_id and payload.get("aud") != google_client_id:
+        raise HTTPException(status_code=401, detail="Token Google non valido per questa applicazione")
 
     email = payload.get("email")
     if not email:
