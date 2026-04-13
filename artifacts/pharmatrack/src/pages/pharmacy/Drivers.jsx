@@ -471,7 +471,6 @@ export default function DriversPage() {
  </DialogContent>
  </Dialog>
 
- </div>
  </Layout>
  );
 }

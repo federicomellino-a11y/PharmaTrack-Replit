@@ -83,11 +83,16 @@ export const SocketProvider = ({ children, userId, userType, settings = {} }) =>
         public_key: response.data?.public_key || null,
         subject: response.data?.subject || null,
       };
-      setPushConfig(nextConfig);
+      setPushConfig(prev =>
+        prev.enabled === nextConfig.enabled && prev.public_key === nextConfig.public_key && prev.subject === nextConfig.subject
+          ? prev : nextConfig
+      );
       return nextConfig;
     } catch {
       const fallbackConfig = { enabled: false, public_key: null, subject: null };
-      setPushConfig(fallbackConfig);
+      setPushConfig(prev =>
+        prev.enabled === false && prev.public_key === null ? prev : fallbackConfig
+      );
       return fallbackConfig;
     }
   }, []);

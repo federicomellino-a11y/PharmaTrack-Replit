@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import { API } from '@/lib/config';
@@ -64,6 +64,7 @@ export default function PharmacyDashboard() {
   const [customerCoords, setCustomerCoords] = useState({});
   const [pharmacyCoords, setPharmacyCoords] = useState(null);
   const [loading, setLoading] = useState(true);
+  const mapKey = useRef(`dash-map-${Date.now()}`);
 
   const loadCustomerCoordinates = useCallback(async (customer) => {
     if (!customer?.customer_id) return;
@@ -236,7 +237,7 @@ export default function PharmacyDashboard() {
             </CardHeader>
             <CardContent className="p-0">
               <div className="h-56 md:h-64">
-                <MapContainer center={mapCenter} zoom={13} className="h-full w-full" zoomControl={false}>
+                <MapContainer key={mapKey.current} center={mapCenter} zoom={13} className="h-full w-full" zoomControl={false}>
                   <TileLayer attribution={tileAttribution} url={tileUrl} />
                   <MapResizer />
                   {pharmacyCoords && (
