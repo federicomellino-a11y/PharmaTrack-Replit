@@ -5,11 +5,10 @@ import { Button } from '../components/ui/button';
 import { Input } from '../components/ui/input';
 import { Label } from '../components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '../components/ui/card';
-import { Eye, EyeOff, AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
+import { Eye, EyeOff, AlertCircle, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
 import AddressAutocomplete from '../components/AddressAutocomplete';
-
-const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '';
+import { isGoogleConfigured, loadGoogleSignIn, setGoogleCredentialCallback, promptGoogleSignIn } from '@/lib/googleAuth';
 
 function FormField({ id, label, type = 'text', placeholder, value, error, required, showToggle, show, onToggle, onChange, autoComplete }) {
   return (
@@ -40,36 +39,17 @@ function FormField({ id, label, type = 'text', placeholder, value, error, requir
 
 function GoogleSignInButton({ onCredential, label = 'Continua con Google' }) {
   const [loading, setLoading] = useState(false);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (!GOOGLE_CLIENT_ID || typeof window === 'undefined') return;
-    const loadGIS = () => {
-      if (window.google?.accounts?.id) {
-        window.google.accounts.id.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          callback: (res) => { setLoading(false); onCredential(res.credential); },
-          auto_select: false,
-        });
-        return;
-      }
-      if (document.querySelector('script[src*="accounts.google.com/gsi/client"]')) return;
-      const s = document.createElement('script');
-      s.src = 'https://accounts.google.com/gsi/client';
-      s.async = true;
-      s.defer = true;
-      s.onload = () => {
-        window.google.accounts.id.initialize({
-          client_id: GOOGLE_CLIENT_ID,
-          callback: (res) => { setLoading(false); onCredential(res.credential); },
-          auto_select: false,
-        });
-      };
-      document.head.appendChild(s);
-    };
-    loadGIS();
+    setGoogleCredentialCallback((credential) => {
+      setLoading(false);
+      onCredential(credential);
+    });
+    loadGoogleSignIn().then(setReady);
   }, [onCredential]);
 
-  if (!GOOGLE_CLIENT_ID) return null;
+  if (!isGoogleConfigured()) return null;
 
   return (
     <Button
@@ -77,9 +57,9 @@ function GoogleSignInButton({ onCredential, label = 'Continua con Google' }) {
       variant="outline"
       className="w-full h-12 gap-3 text-base font-medium"
       onClick={() => {
-        if (!window.google?.accounts?.id) { toast.error('Libreria Google non disponibile'); return; }
+        if (!ready) { toast.error('Libreria Google non ancora pronta. Riprova.'); return; }
         setLoading(true);
-        window.google.accounts.id.prompt((n) => { if (n.isNotDisplayed() || n.isSkippedMoment()) setLoading(false); });
+        promptGoogleSignIn(() => setLoading(false));
       }}
       disabled={loading}
     >
@@ -153,7 +133,8 @@ export default function RegisterPage() {
     <div className="min-h-screen bg-background flex flex-col">
       <header className="p-4">
         <Link to="/" className="flex items-center gap-2 text-muted-foreground hover:text-foreground w-fit">
-          <ArrowLeft className="w-4 h-4" /><span className="text-sm">Torna alla home</span>
+          <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" /></svg>
+          <span className="text-sm">Torna alla home</span>
         </Link>
       </header>
       <div className="flex-1 flex items-center justify-center px-4 py-8">
@@ -164,7 +145,7 @@ export default function RegisterPage() {
             <CardDescription>Registrazione gratuita in pochi secondi</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
-            {GOOGLE_CLIENT_ID && (
+            {isGoogleConfigured() && (
               <>
                 <GoogleSignInButton onCredential={handleGoogleCredential} label="Registrati con Google" />
                 <div className="relative">

@@ -484,6 +484,8 @@ async def public_health():
         "database": database_name,
         "admin_configured": bool(ADMIN_EMAIL and ADMIN_PASSWORD),
         "push_configured": push_notifications_enabled(),
+        "smtp_configured": bool(SMTP_HOST and SMTP_USERNAME and SMTP_PASSWORD),
+        "google_auth_configured": bool(os.getenv("GOOGLE_CLIENT_ID") or os.getenv("VITE_GOOGLE_CLIENT_ID")),
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
 
