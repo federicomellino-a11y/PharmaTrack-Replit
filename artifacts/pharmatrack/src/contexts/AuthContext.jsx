@@ -42,6 +42,12 @@ export const AuthProvider = ({ children }) => {
     return response.data;
   };
 
+  const loginWithGoogle = async (credential) => {
+    const response = await axios.post(`${API}/auth/google`, { credential }, { withCredentials: true });
+    setUser(response.data);
+    return response.data;
+  };
+
   const logout = async () => {
     setLoading(true);
     try {
@@ -68,7 +74,7 @@ export const AuthProvider = ({ children }) => {
   };
 
   return (
-    <AuthContext.Provider value={{ user, setUser, loading, error, login, register, logout, checkAuth, updateProfile, isAuthenticated: !!user }}>
+    <AuthContext.Provider value={{ user, setUser, loading, error, login, register, loginWithGoogle, logout, checkAuth, updateProfile, isAuthenticated: !!user }}>
       {children}
     </AuthContext.Provider>
   );

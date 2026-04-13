@@ -12,6 +12,8 @@ import './App.css'
 const LandingPage = lazy(() => import('./pages/LandingPage'))
 const LoginPage = lazy(() => import('./pages/LoginPage'))
 const RegisterPage = lazy(() => import('./pages/RegisterPage'))
+const ForgotPasswordPage = lazy(() => import('./pages/ForgotPasswordPage'))
+const ResetPasswordPage = lazy(() => import('./pages/ResetPasswordPage'))
 const VerifyEmailPage = lazy(() => import('./pages/VerifyEmail'))
 const PharmacyDashboard = lazy(() => import('./pages/pharmacy/Dashboard'))
 const CustomersPage = lazy(() => import('./pages/pharmacy/Customers'))
@@ -127,6 +129,8 @@ const AppRouter = () => (
     <Route path="/" element={<PageShell><LandingPage /></PageShell>} />
     <Route path="/login" element={<PharmacyPublicPage><LoginPage /></PharmacyPublicPage>} />
     <Route path="/register" element={<PharmacyPublicPage><RegisterPage /></PharmacyPublicPage>} />
+    <Route path="/forgot-password" element={<PharmacyPublicPage><ForgotPasswordPage /></PharmacyPublicPage>} />
+    <Route path="/reset-password" element={<PharmacyPublicPage><ResetPasswordPage /></PharmacyPublicPage>} />
     <Route path="/verify-email" element={<PharmacyPublicPage><VerifyEmailPage /></PharmacyPublicPage>} />
     <Route path="/dashboard" element={<PharmacyProtectedPage><PharmacyDashboard /></PharmacyProtectedPage>} />
     <Route path="/customers" element={<PharmacyProtectedPage><CustomersPage /></PharmacyProtectedPage>} />

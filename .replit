@@ -46,3 +46,4 @@ packages = ["cargo", "libiconv", "libxcrypt", "rustc"]
 [userenv]
 
 [userenv.shared]
+VITE_GOOGLE_MAPS_KEY = "AIzaSyDwTOs42Eazl0nQ8GbpaqVdPD-ABPdpqzM"
