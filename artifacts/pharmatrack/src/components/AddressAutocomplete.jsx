@@ -7,23 +7,159 @@ import { ensureArray } from '@/lib/collections';
 const GOOGLE_KEY = import.meta.env.VITE_GOOGLE_MAPS_KEY || '';
 const NOMINATIM_URL = 'https://nominatim.openstreetmap.org/search';
 
-let googleLoaded = false;
-let googleLoadPromise = null;
+let mapsLoadPromise = null;
 
 function loadGoogleMaps() {
-  if (googleLoaded) return Promise.resolve();
-  if (googleLoadPromise) return googleLoadPromise;
-  googleLoadPromise = new Promise((resolve, reject) => {
-    if (window.google?.maps?.places) { googleLoaded = true; resolve(); return; }
+  if (mapsLoadPromise) return mapsLoadPromise;
+  if (window.__googleMapsReady) return Promise.resolve(true);
+  mapsLoadPromise = new Promise((resolve) => {
+    if (window.google?.maps?.places) {
+      window.__googleMapsReady = true;
+      return resolve(true);
+    }
+    const existing = document.querySelector('script[src*="maps.googleapis.com/maps/api/js"]');
+    if (existing) {
+      existing.addEventListener('load', () => { window.__googleMapsReady = true; resolve(true); });
+      return;
+    }
     const script = document.createElement('script');
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_KEY}&libraries=places&language=it`;
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${GOOGLE_KEY}&libraries=places&language=it&loading=async`;
     script.async = true;
     script.defer = true;
-    script.onload = () => { googleLoaded = true; resolve(); };
-    script.onerror = reject;
+    script.onload = () => { window.__googleMapsReady = true; resolve(true); };
+    script.onerror = () => resolve(false);
     document.head.appendChild(script);
   });
-  return googleLoadPromise;
+  return mapsLoadPromise;
+}
+
+async function fetchGoogleSuggestions(input) {
+  const places = window.google?.maps?.places;
+  if (!places) return null;
+
+  // New Places API (for API keys created after March 1 2025)
+  if (places.AutocompleteSuggestion?.fetchAutocompleteSuggestions) {
+    try {
+      const { suggestions } = await places.AutocompleteSuggestion.fetchAutocompleteSuggestions({
+        input,
+        region: 'it',
+        includedPrimaryTypes: ['route', 'street_address', 'premise'],
+      });
+      return (suggestions || []).map((s) => {
+        const pred = s.placePrediction;
+        return {
+          place_id: pred.placeId,
+          description: pred.text?.text || pred.mainText?.text || '',
+          structured_formatting: {
+            main_text: pred.mainText?.text || '',
+            secondary_text: pred.secondaryText?.text || '',
+          },
+          _newApi: true,
+          _prediction: pred,
+        };
+      });
+    } catch (e) {
+      console.warn('[AddressAutocomplete] AutocompleteSuggestion failed, using Nominatim fallback', e);
+      return null;
+    }
+  }
+
+  // Legacy Places API (for older API keys)
+  if (places.AutocompleteService) {
+    return new Promise((resolve) => {
+      const svc = new places.AutocompleteService();
+      svc.getPlacePredictions(
+        { input, componentRestrictions: { country: 'it' }, types: ['address'], language: 'it' },
+        (predictions, status) => {
+          if (status === places.PlacesServiceStatus.OK && predictions) resolve(predictions);
+          else resolve(null);
+        }
+      );
+    });
+  }
+
+  return null;
+}
+
+async function fetchGoogleDetails(prediction) {
+  const places = window.google?.maps?.places;
+  if (!places) return null;
+
+  if (prediction._newApi && prediction._prediction?.toPlace) {
+    try {
+      const place = prediction._prediction.toPlace();
+      await place.fetchFields({ fields: ['formattedAddress', 'location', 'addressComponents'] });
+      const components = place.addressComponents || [];
+      const get = (type) => components.find((c) => c.types.includes(type))?.longText || '';
+      const street = get('route');
+      const num = get('street_number');
+      const city = get('locality') || get('administrative_area_level_3');
+      const cap = get('postal_code');
+      const formatted = [street && num ? `${street} ${num}` : street, cap, city].filter(Boolean).join(', ');
+      return {
+        address: formatted || place.formattedAddress,
+        lat: place.location?.lat(),
+        lng: place.location?.lng(),
+      };
+    } catch (e) {
+      console.warn('[AddressAutocomplete] fetchFields failed', e);
+      return { address: prediction.description, lat: null, lng: null };
+    }
+  }
+
+  // Legacy PlacesService
+  if (places.PlacesService) {
+    return new Promise((resolve) => {
+      const div = document.createElement('div');
+      const svc = new places.PlacesService(div);
+      svc.getDetails(
+        { placeId: prediction.place_id, fields: ['formatted_address', 'address_components', 'geometry'] },
+        (place, status) => {
+          if (status === places.PlacesServiceStatus.OK && place) {
+            const components = place.address_components || [];
+            const get = (t) => components.find((c) => c.types.includes(t))?.long_name || '';
+            const street = get('route');
+            const num = get('street_number');
+            const cap = get('postal_code');
+            const city = get('locality') || get('administrative_area_level_3');
+            const formatted = [street && num ? `${street} ${num}` : street, cap, city].filter(Boolean).join(', ');
+            resolve({
+              address: formatted || place.formatted_address,
+              lat: place.geometry?.location?.lat(),
+              lng: place.geometry?.location?.lng(),
+            });
+          } else {
+            resolve({ address: prediction.description, lat: null, lng: null });
+          }
+        }
+      );
+    });
+  }
+
+  return { address: prediction.description, lat: null, lng: null };
+}
+
+async function fetchNominatim(val) {
+  const params = new URLSearchParams({ format: 'json', limit: '6', addressdetails: '1', countrycodes: 'it', q: val });
+  const res = await fetch(`${NOMINATIM_URL}?${params}`, {
+    headers: { 'Accept-Language': 'it', Accept: 'application/json' },
+  });
+  const data = await res.json();
+  return (Array.isArray(data) ? data : []).map((item) => {
+    const road = item.address?.road || '';
+    const num = item.address?.house_number || '';
+    const city = item.address?.city || item.address?.town || item.address?.village || item.address?.municipality || '';
+    const postcode = item.address?.postcode || '';
+    const mainText = road ? `${road}${num ? ' ' + num : ''}` : item.display_name.split(',')[0];
+    return {
+      place_id: String(item.place_id),
+      description: item.display_name,
+      structured_formatting: { main_text: mainText, secondary_text: [city, postcode].filter(Boolean).join(', ') },
+      lat: parseFloat(item.lat),
+      lng: parseFloat(item.lon),
+      _nominatim: true,
+    };
+  });
 }
 
 export default function AddressAutocomplete({
@@ -36,26 +172,16 @@ export default function AddressAutocomplete({
   const [suggestions, setSuggestions] = useState([]);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
-  const [googleReady, setGoogleReady] = useState(false);
+  const [usingGoogle, setUsingGoogle] = useState(false);
   const containerRef = useRef(null);
-  const inputRef = useRef(null);
-  const autocompleteService = useRef(null);
-  const placesService = useRef(null);
   const debounceRef = useRef(null);
-  const nominatimTimerRef = useRef(null);
 
   useEffect(() => { setQuery(value || ''); }, [value]);
-
   const safeSuggestions = ensureArray(suggestions);
 
   useEffect(() => {
     if (!GOOGLE_KEY) return;
-    loadGoogleMaps().then(() => {
-      autocompleteService.current = new window.google.maps.places.AutocompleteService();
-      const div = document.createElement('div');
-      placesService.current = new window.google.maps.places.PlacesService(div);
-      setGoogleReady(true);
-    }).catch(console.error);
+    loadGoogleMaps().then((ok) => { if (ok) setUsingGoogle(true); });
   }, []);
 
   useEffect(() => {
@@ -66,144 +192,56 @@ export default function AddressAutocomplete({
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const searchGoogle = useCallback((val) => {
-    if (!autocompleteService.current || val.length < 3) {
-      setSuggestions([]); setOpen(false); return;
-    }
-    setLoading(true);
-    autocompleteService.current.getPlacePredictions(
-      { input: val, componentRestrictions: { country: 'it' }, types: ['address'], language: 'it' },
-      (predictions, status) => {
-        setLoading(false);
-        if (status === window.google.maps.places.PlacesServiceStatus.OK && predictions) {
-          setSuggestions(predictions);
-          setOpen(true);
-        } else {
-          setSuggestions([]);
-          setOpen(false);
-        }
-      }
-    );
-  }, []);
-
-  const searchNominatim = useCallback(async (val) => {
+  const search = useCallback(async (val) => {
     if (val.length < 3) { setSuggestions([]); setOpen(false); return; }
     setLoading(true);
     try {
-      const params = new URLSearchParams({
-        format: 'json', limit: '6', addressdetails: '1', countrycodes: 'it', q: val,
-      });
-      const res = await fetch(`${NOMINATIM_URL}?${params}`, {
-        headers: { 'Accept-Language': 'it', Accept: 'application/json' },
-      });
-      const data = await res.json();
-      if (Array.isArray(data) && data.length > 0) {
-        const preds = data.map((item) => {
-          const road = item.address?.road || '';
-          const num = item.address?.house_number || '';
-          const city = item.address?.city || item.address?.town || item.address?.village || item.address?.municipality || '';
-          const postcode = item.address?.postcode || '';
-          const mainText = road ? `${road}${num ? ' ' + num : ''}` : item.display_name.split(',')[0];
-          const secondaryText = [city, postcode].filter(Boolean).join(', ');
-          return {
-            place_id: String(item.place_id),
-            description: item.display_name,
-            structured_formatting: { main_text: mainText, secondary_text: secondaryText },
-            lat: parseFloat(item.lat),
-            lng: parseFloat(item.lon),
-            isNominatim: true,
-          };
-        });
-        setSuggestions(preds);
-        setOpen(true);
-      } else {
-        setSuggestions([]); setOpen(false);
+      let results = null;
+      if (GOOGLE_KEY && usingGoogle) {
+        results = await fetchGoogleSuggestions(val);
       }
+      if (!results) {
+        results = await fetchNominatim(val);
+      }
+      setSuggestions(results || []);
+      setOpen((results?.length || 0) > 0);
     } catch {
-      setSuggestions([]); setOpen(false);
+      setSuggestions([]);
+      setOpen(false);
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [usingGoogle]);
 
   const handleChange = (e) => {
     const val = e.target.value;
     setQuery(val);
     onChange(val);
     clearTimeout(debounceRef.current);
-    clearTimeout(nominatimTimerRef.current);
-    debounceRef.current = setTimeout(() => {
-      if (GOOGLE_KEY && googleReady) {
-        searchGoogle(val);
-      } else {
-        nominatimTimerRef.current = setTimeout(() => searchNominatim(val), 300);
-      }
-    }, GOOGLE_KEY ? 0 : 100);
+    debounceRef.current = setTimeout(() => search(val), 300);
   };
 
-  const handleSelectNominatim = (prediction) => {
-    const addr = [
-      prediction.structured_formatting.main_text,
-      prediction.structured_formatting.secondary_text,
-    ].filter(Boolean).join(', ');
-    setQuery(addr);
-    onChange(addr);
-    onAddressSelect?.({
-      address: addr,
-      lat: prediction.lat,
-      lng: prediction.lng,
-      placeId: null,
-      raw: prediction,
-    });
+  const handleSelect = async (prediction) => {
     setSuggestions([]);
     setOpen(false);
-  };
 
-  const handleSelectGoogle = (prediction) => {
-    placesService.current.getDetails(
-      { placeId: prediction.place_id, fields: ['formatted_address', 'address_components', 'geometry'] },
-      (place, status) => {
-        if (status === window.google.maps.places.PlacesServiceStatus.OK && place) {
-          const components = place.address_components || [];
-          const get = (type) => components.find(c => c.types.includes(type))?.long_name || '';
-          const street = get('route');
-          const num = get('street_number');
-          const cap = get('postal_code');
-          const city = get('locality') || get('administrative_area_level_3');
-          const formatted = [
-            street && num ? `${street} ${num}` : street,
-            cap,
-            city,
-          ].filter(Boolean).join(', ');
-          const nextAddress = formatted || place.formatted_address;
-          const geometry = place.geometry?.location;
-          const selection = {
-            address: nextAddress,
-            lat: geometry ? geometry.lat() : null,
-            lng: geometry ? geometry.lng() : null,
-            placeId: prediction.place_id,
-            raw: place,
-          };
-          setQuery(nextAddress);
-          onChange(nextAddress);
-          onAddressSelect?.(selection);
-        } else {
-          const desc = prediction.description;
-          setQuery(desc);
-          onChange(desc);
-          onAddressSelect?.({ address: desc, lat: null, lng: null, placeId: prediction.place_id, raw: prediction });
-        }
-        setSuggestions([]);
-        setOpen(false);
-      }
-    );
-  };
+    if (prediction._nominatim) {
+      const addr = [prediction.structured_formatting.main_text, prediction.structured_formatting.secondary_text]
+        .filter(Boolean).join(', ');
+      setQuery(addr);
+      onChange(addr);
+      onAddressSelect?.({ address: addr, lat: prediction.lat, lng: prediction.lng, placeId: null, raw: prediction });
+      return;
+    }
 
-  const handleSelect = (prediction) => {
-    if (prediction.isNominatim) {
-      handleSelectNominatim(prediction);
-    } else {
-      handleSelectGoogle(prediction);
+    // Google (new or legacy)
+    setLoading(true);
+    const details = await fetchGoogleDetails(prediction);
+    setLoading(false);
+    if (details) {
+      setQuery(details.address);
+      onChange(details.address);
+      onAddressSelect?.({ address: details.address, lat: details.lat, lng: details.lng, placeId: prediction.place_id, raw: prediction });
     }
   };
 
@@ -217,7 +255,6 @@ export default function AddressAutocomplete({
       <div className="relative">
         <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
         <Input
-          ref={inputRef}
           id={id}
           value={query}
           onChange={handleChange}
@@ -254,7 +291,7 @@ export default function AddressAutocomplete({
             );
           })}
           <li className="px-3 py-1.5 flex items-center justify-end gap-1">
-            {GOOGLE_KEY && googleReady ? (
+            {usingGoogle ? (
               <img src="https://maps.gstatic.com/mapfiles/api-3/images/powered-by-google-on-white3_hdpi.png" alt="Google" className="h-3 opacity-40" />
             ) : (
               <span className="text-[10px] text-muted-foreground/50">© OpenStreetMap</span>
