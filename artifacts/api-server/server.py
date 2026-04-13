@@ -16,6 +16,7 @@ import asyncio
 import smtplib
 import ssl
 from email.message import EmailMessage
+import httpx
 
 try:
     from pywebpush import webpush, WebPushException
@@ -359,7 +360,37 @@ async def send_web_push_notifications(user_id: str, user_type: str, notif_data: 
 
 
 async def send_transactional_email(to_address: str, subject: str, text_body: str, html_body: Optional[str] = None) -> bool:
-    if not (SMTP_HOST and SMTP_USERNAME and SMTP_PASSWORD and SMTP_FROM and to_address):
+    if not (SMTP_FROM and SMTP_PASSWORD and to_address):
+        logger.info("Email not configured: skipping '%s' to %s", subject, to_address)
+        return False
+
+    # Use Brevo REST API when the password is an API key (xkeysib-...)
+    if SMTP_PASSWORD.startswith("xkeysib-") or SMTP_PASSWORD.startswith("xsmtpsib-"):
+        payload = {
+            "sender": {"name": "PharmaTrack", "email": SMTP_FROM},
+            "to": [{"email": to_address}],
+            "subject": subject,
+            "textContent": text_body,
+            "htmlContent": html_body or text_body,
+        }
+        try:
+            async with httpx.AsyncClient(timeout=15.0) as client:
+                resp = await client.post(
+                    "https://api.brevo.com/v3/smtp/email",
+                    headers={"api-key": SMTP_PASSWORD, "Content-Type": "application/json"},
+                    json=payload,
+                )
+            if resp.status_code in (200, 201):
+                logger.info("Email sent via Brevo API to %s (status %s)", to_address, resp.status_code)
+                return True
+            logger.error("Brevo API error to %s: %s %s", to_address, resp.status_code, resp.text)
+            return False
+        except Exception as exc:
+            logger.error("Brevo API exception to %s: %s", to_address, exc)
+            return False
+
+    # Fallback: standard SMTP
+    if not (SMTP_HOST and SMTP_USERNAME):
         logger.info("SMTP not configured: skipping email '%s' to %s", subject, to_address)
         return False
 
@@ -484,7 +515,7 @@ async def public_health():
         "database": database_name,
         "admin_configured": bool(ADMIN_EMAIL and ADMIN_PASSWORD),
         "push_configured": push_notifications_enabled(),
-        "smtp_configured": bool(SMTP_HOST and SMTP_USERNAME and SMTP_PASSWORD),
+        "smtp_configured": bool(SMTP_FROM and SMTP_PASSWORD),
         "google_auth_configured": bool(os.getenv("GOOGLE_CLIENT_ID") or os.getenv("VITE_GOOGLE_CLIENT_ID")),
         "timestamp": datetime.now(timezone.utc).isoformat(),
     }
