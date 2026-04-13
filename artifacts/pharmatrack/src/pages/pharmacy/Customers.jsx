@@ -13,9 +13,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '
 import { ScrollArea } from '../../components/ui/scroll-area';
 import {
   Search, Plus, Pencil, Trash2, Phone, MapPin, User, FileText,
-  Mail, Calendar, CreditCard, Package, Clock, Euro, ArrowLeft,
+  Mail, CreditCard, Package, Clock, Euro, ArrowLeft,
   CheckCircle2, XCircle, Navigation, ShieldCheck, ChevronRight,
-  TrendingUp, Wallet, Activity, Sparkles
+  TrendingUp, Wallet, Activity, Sparkles, PlusCircle, X
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ensureArray, ensureObject } from '@/lib/collections';
@@ -39,10 +39,10 @@ const paymentLabels = {
 const emptyForm = {
   name: '',
   phone: '',
+  extra_phones: [],
   address: '',
   email: '',
   fiscal_code: '',
-  birth_date: '',
   notes: '',
   customer_lat: null,
   customer_lng: null,
@@ -196,10 +196,10 @@ export default function CustomersPage() {
     setFormData({
       name: customer.name || '',
       phone: customer.phone || '',
+      extra_phones: ensureArray(customer.extra_phones),
       address: customer.address || '',
       email: customer.email || '',
       fiscal_code: customer.fiscal_code || '',
-      birth_date: customer.birth_date || '',
       notes: customer.notes || '',
       customer_lat: customer.customer_lat ?? null,
       customer_lng: customer.customer_lng ?? null,
@@ -450,9 +450,15 @@ export default function CustomersPage() {
                     </div>
                     <div className="space-y-3 text-sm">
                       <div>
-                        <p className="text-muted-foreground">Telefono</p>
+                        <p className="text-muted-foreground">Telefono principale</p>
                         <a href={`tel:${customer.phone}`} className="font-medium text-foreground hover:text-primary">{customer.phone}</a>
                       </div>
+                      {ensureArray(customer.extra_phones).map((phone, i) => (
+                        <div key={i}>
+                          <p className="text-muted-foreground">Telefono aggiuntivo {i + 1}</p>
+                          <a href={`tel:${phone}`} className="font-medium text-foreground hover:text-primary">{phone}</a>
+                        </div>
+                      ))}
                       <div>
                         <p className="text-muted-foreground">Email</p>
                         <p className="font-medium text-foreground">{customer.email || 'Non inserita'}</p>
@@ -473,12 +479,6 @@ export default function CustomersPage() {
                       <div>
                         <p className="text-muted-foreground">Codice fiscale</p>
                         <p className="font-medium text-foreground">{customer.fiscal_code || 'Non inserito'}</p>
-                      </div>
-                      <div>
-                        <p className="text-muted-foreground">Data di nascita</p>
-                        <p className="font-medium text-foreground">
-                          {customer.birth_date ? `${formatDate(customer.birth_date)}${customerAge ? ` · ${customerAge} anni` : ''}` : 'Non inserita'}
-                        </p>
                       </div>
                       <div>
                         <p className="text-muted-foreground">Creazione profilo</p>
@@ -659,8 +659,8 @@ export default function CustomersPage() {
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {filteredCustomers.map((customer, index) => {
-              const age = calculateAge(customer.birth_date);
               const hasVerifiedAddress = customer.customer_lat != null && customer.customer_lng != null;
+              const extraPhones = ensureArray(customer.extra_phones);
               return (
                 <Card
                   key={customer.customer_id}
@@ -703,7 +703,7 @@ export default function CustomersPage() {
                     <div className="mt-4 flex flex-wrap gap-2">
                       {hasVerifiedAddress && <Badge variant="secondary">Indirizzo verificato</Badge>}
                       {customer.notes && <Badge variant="outline">Note presenti</Badge>}
-                      {age && <Badge variant="outline">{age} anni</Badge>}
+                      {extraPhones.length > 0 && <Badge variant="outline">+{extraPhones.length} tel.</Badge>}
                     </div>
 
                     <div className="mt-4 space-y-2 text-sm">
@@ -810,15 +810,50 @@ export default function CustomersPage() {
                       data-testid="customer-fiscal-input"
                     />
                   </div>
-                  <div className="form-group">
-                    <Label htmlFor="birth_date">Data di nascita</Label>
-                    <Input
-                      id="birth_date"
-                      type="date"
-                      value={formData.birth_date}
-                      onChange={(event) => setFormData({ ...formData, birth_date: event.target.value })}
-                      data-testid="customer-birth-input"
-                    />
+                </div>
+
+                <div className="form-group">
+                  <Label>Telefoni aggiuntivi</Label>
+                  <div className="space-y-2 mt-1">
+                    {ensureArray(formData.extra_phones).map((phone, i) => (
+                      <div key={i} className="flex gap-2 items-center">
+                        <Input
+                          type="tel"
+                          value={phone}
+                          onChange={(e) => {
+                            const phones = [...ensureArray(formData.extra_phones)];
+                            phones[i] = e.target.value;
+                            setFormData({ ...formData, extra_phones: phones });
+                          }}
+                          placeholder={`Telefono ${i + 2}`}
+                          data-testid={`customer-extra-phone-${i}`}
+                        />
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => {
+                            const phones = [...ensureArray(formData.extra_phones)];
+                            phones.splice(i, 1);
+                            setFormData({ ...formData, extra_phones: phones });
+                          }}
+                          className="h-10 w-10 text-muted-foreground hover:text-destructive flex-shrink-0"
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    ))}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setFormData({ ...formData, extra_phones: [...ensureArray(formData.extra_phones), ''] })}
+                      className="gap-2 text-muted-foreground"
+                      data-testid="add-extra-phone-btn"
+                    >
+                      <PlusCircle className="h-4 w-4" />
+                      Aggiungi numero
+                    </Button>
                   </div>
                 </div>
 

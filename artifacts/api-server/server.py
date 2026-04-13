@@ -125,6 +125,7 @@ class CustomerCreate(BaseModel):
     customer_lat: Optional[float] = None
     customer_lng: Optional[float] = None
     place_id: Optional[str] = None
+    extra_phones: Optional[List[str]] = []
 
 class DriverCreate(BaseModel):
     name: str
@@ -1117,6 +1118,7 @@ async def create_customer(customer: CustomerCreate, user: dict = Depends(get_cur
         "birth_date": customer.birth_date, "notes": customer.notes,
         "customer_lat": customer.customer_lat, "customer_lng": customer.customer_lng,
         "place_id": customer.place_id,
+        "extra_phones": [p for p in (customer.extra_phones or []) if p and p.strip()],
         "created_at": datetime.now(timezone.utc).isoformat()
     }
     await db.customers.insert_one(customer_data)
@@ -1132,7 +1134,9 @@ async def get_customer(customer_id: str, user: dict = Depends(get_current_user))
 @api_router.put("/customers/{customer_id}")
 async def update_customer(customer_id: str, request: Request, user: dict = Depends(get_current_user)):
     body = await request.json()
-    update_data = {f: body[f] for f in ["name", "phone", "address", "email", "fiscal_code", "birth_date", "notes", "customer_lat", "customer_lng", "place_id"] if f in body}
+    update_data = {f: body[f] for f in ["name", "phone", "address", "email", "fiscal_code", "birth_date", "notes", "customer_lat", "customer_lng", "place_id", "extra_phones"] if f in body}
+    if "extra_phones" in update_data:
+        update_data["extra_phones"] = [p for p in (update_data["extra_phones"] or []) if p and str(p).strip()]
     if update_data:
         result = await db.customers.update_one({"customer_id": customer_id, "pharmacy_id": user["user_id"]}, {"$set": update_data})
         if result.matched_count == 0:
