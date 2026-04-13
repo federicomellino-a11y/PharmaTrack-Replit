@@ -1,0 +1,137 @@
+026-04-13 13:53:22.33
+[vite] connected.
+2026-04-13 13:53:51.78
+Invalid hook call. Hooks can only be called inside of the body of a function component. This could happen for one of the following reasons: 1. You might have mismatching versions of React and the renderer (such as React DOM) 2. You might be breaking the Rules of Hooks 3. You might have more than one copy of React in the same app See https://react.dev/link/invalid-hook-call for tips about how to debug and fix this problem.
+2026-04-13 13:53:51.78
+%o %s %s
+{}
+The above error occurred in the <div> component.
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.
+2026-04-13 13:53:51.78
+%o %s %s
+{}
+The above error occurred in the <div> component.
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.
+2026-04-13 13:53:51.78
+%o %s %s
+{}
+The above error occurred in the <div> component.
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.
+2026-04-13 13:53:51.78
+%o %s %s
+{}
+The above error occurred in the <div> component.
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.
+2026-04-13 13:53:51.78
+%o %s %s
+{}
+The above error occurred in the <div> component.
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.
+2026-04-13 13:53:51.78
+%o %s %s
+{}
+The above error occurred in the <div> component.
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.
+2026-04-13 13:53:51.78
+%o %s %s
+{}
+The above error occurred in the <div> component.
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.
+2026-04-13 13:53:51.78
+%o %s %s
+{}
+The above error occurred in the <div> component.
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.
+2026-04-13 13:53:51.78
+%o %s %s
+{}
+The above error occurred in the <div> component.
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.
+2026-04-13 13:53:51.78
+%o %s %s
+{}
+The above error occurred in the <div> component.
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.
+2026-04-13 13:53:51.78
+%o %s %s
+{}
+The above error occurred in the <div> component.
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.
+2026-04-13 13:53:51.78
+%o %s %s
+{}
+The above error occurred in the <div> component.
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.
+2026-04-13 13:53:51.78
+%o %s %s
+{}
+The above error occurred in the <div> component.
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.
+2026-04-13 13:53:51.78
+%o %s %s
+{}
+The above error occurred in the <div> component.
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.
+2026-04-13 13:53:51.78
+%o %s %s
+{}
+The above error occurred in the <div> component.
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.
+2026-04-13 13:53:51.78
+%o %s %s
+{}
+The above error occurred in the <div> component.
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.
+2026-04-13 13:53:51.78
+%o %s %s
+{}
+The above error occurred in the <div> component.
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.
+2026-04-13 13:53:51.78
+%o %s %s
+{}
+The above error occurred in the <div> component.
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.
+2026-04-13 13:53:51.78
+%o %s %s
+{}
+The above error occurred in the <div> component.
+React will try to recreate this component tree from scratch using the error boundary you provided, ErrorBoundary.
+2026-04-13 13:53:51.78
+PharmaTrack runtime error {} {"componentStack":"\n at div (<anonymous>)\n at MapContainerComponent (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/node_modules/.vite/deps/react-leaflet.js?v=bf1782a9:544:34)\n at div (<anonymous>)\n at div (<anonymous>)\n at _c9 (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/src/components/ui/card.tsx:97:12)\n at div (<anonymous>)\n at _c (https://8e4996fa-6556-497e-be07-903b1f8…[TRUNCATED]
+2026-04-13 13:53:51.78
+PharmaTrack runtime error {} {"componentStack":"\n at div (<anonymous>)\n at MapContainerComponent (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/node_modules/.vite/deps/react-leaflet.js?v=bf1782a9:544:34)\n at div (<anonymous>)\n at div (<anonymous>)\n at _c9 (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/src/components/ui/card.tsx:97:12)\n at div (<anonymous>)\n at _c (https://8e4996fa-6556-497e-be07-903b1f8…[TRUNCATED]
+2026-04-13 13:53:51.78
+PharmaTrack runtime error {} {"componentStack":"\n at div (<anonymous>)\n at MapContainerComponent (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/node_modules/.vite/deps/react-leaflet.js?v=bf1782a9:544:34)\n at div (<anonymous>)\n at div (<anonymous>)\n at _c9 (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/src/components/ui/card.tsx:97:12)\n at div (<anonymous>)\n at _c (https://8e4996fa-6556-497e-be07-903b1f8…[TRUNCATED]
+2026-04-13 13:53:51.78
+PharmaTrack runtime error {} {"componentStack":"\n at div (<anonymous>)\n at MapContainerComponent (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/node_modules/.vite/deps/react-leaflet.js?v=bf1782a9:544:34)\n at div (<anonymous>)\n at div (<anonymous>)\n at _c9 (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/src/components/ui/card.tsx:97:12)\n at div (<anonymous>)\n at _c (https://8e4996fa-6556-497e-be07-903b1f8…[TRUNCATED]
+2026-04-13 13:53:51.78
+PharmaTrack runtime error {} {"componentStack":"\n at div (<anonymous>)\n at MapContainerComponent (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/node_modules/.vite/deps/react-leaflet.js?v=bf1782a9:544:34)\n at div (<anonymous>)\n at div (<anonymous>)\n at _c9 (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/src/components/ui/card.tsx:97:12)\n at div (<anonymous>)\n at _c (https://8e4996fa-6556-497e-be07-903b1f8…[TRUNCATED]
+2026-04-13 13:53:51.78
+PharmaTrack runtime error {} {"componentStack":"\n at div (<anonymous>)\n at MapContainerComponent (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/node_modules/.vite/deps/react-leaflet.js?v=bf1782a9:544:34)\n at div (<anonymous>)\n at div (<anonymous>)\n at _c9 (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/src/components/ui/card.tsx:97:12)\n at div (<anonymous>)\n at _c (https://8e4996fa-6556-497e-be07-903b1f8…[TRUNCATED]
+2026-04-13 13:53:51.78
+PharmaTrack runtime error {} {"componentStack":"\n at div (<anonymous>)\n at MapContainerComponent (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/node_modules/.vite/deps/react-leaflet.js?v=bf1782a9:544:34)\n at div (<anonymous>)\n at div (<anonymous>)\n at _c9 (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/src/components/ui/card.tsx:97:12)\n at div (<anonymous>)\n at _c (https://8e4996fa-6556-497e-be07-903b1f8…[TRUNCATED]
+2026-04-13 13:53:51.78
+PharmaTrack runtime error {} {"componentStack":"\n at div (<anonymous>)\n at MapContainerComponent (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/node_modules/.vite/deps/react-leaflet.js?v=bf1782a9:544:34)\n at div (<anonymous>)\n at div (<anonymous>)\n at _c9 (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/src/components/ui/card.tsx:97:12)\n at div (<anonymous>)\n at _c (https://8e4996fa-6556-497e-be07-903b1f8…[TRUNCATED]
+2026-04-13 13:53:51.78
+PharmaTrack runtime error {} {"componentStack":"\n at div (<anonymous>)\n at MapContainerComponent (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/node_modules/.vite/deps/react-leaflet.js?v=bf1782a9:544:34)\n at div (<anonymous>)\n at div (<anonymous>)\n at _c9 (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/src/components/ui/card.tsx:97:12)\n at div (<anonymous>)\n at _c (https://8e4996fa-6556-497e-be07-903b1f8…[TRUNCATED]
+2026-04-13 13:53:51.78
+PharmaTrack runtime error {} {"componentStack":"\n at div (<anonymous>)\n at MapContainerComponent (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/node_modules/.vite/deps/react-leaflet.js?v=bf1782a9:544:34)\n at div (<anonymous>)\n at div (<anonymous>)\n at _c9 (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/src/components/ui/card.tsx:97:12)\n at div (<anonymous>)\n at _c (https://8e4996fa-6556-497e-be07-903b1f8…[TRUNCATED]
+2026-04-13 13:53:51.78
+PharmaTrack runtime error {} {"componentStack":"\n at div (<anonymous>)\n at MapContainerComponent (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/node_modules/.vite/deps/react-leaflet.js?v=bf1782a9:544:34)\n at div (<anonymous>)\n at div (<anonymous>)\n at _c9 (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/src/components/ui/card.tsx:97:12)\n at div (<anonymous>)\n at _c (https://8e4996fa-6556-497e-be07-903b1f8…[TRUNCATED]
+2026-04-13 13:53:51.78
+PharmaTrack runtime error {} {"componentStack":"\n at div (<anonymous>)\n at MapContainerComponent (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/node_modules/.vite/deps/react-leaflet.js?v=bf1782a9:544:34)\n at div (<anonymous>)\n at div (<anonymous>)\n at _c9 (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/src/components/ui/card.tsx:97:12)\n at div (<anonymous>)\n at _c (https://8e4996fa-6556-497e-be07-903b1f8…[TRUNCATED]
+2026-04-13 13:53:51.78
+PharmaTrack runtime error {} {"componentStack":"\n at div (<anonymous>)\n at MapContainerComponent (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/node_modules/.vite/deps/react-leaflet.js?v=bf1782a9:544:34)\n at div (<anonymous>)\n at div (<anonymous>)\n at _c9 (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/src/components/ui/card.tsx:97:12)\n at div (<anonymous>)\n at _c (https://8e4996fa-6556-497e-be07-903b1f8…[TRUNCATED]
+2026-04-13 13:53:51.78
+PharmaTrack runtime error {} {"componentStack":"\n at div (<anonymous>)\n at MapContainerComponent (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/node_modules/.vite/deps/react-leaflet.js?v=bf1782a9:544:34)\n at div (<anonymous>)\n at div (<anonymous>)\n at _c9 (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/src/components/ui/card.tsx:97:12)\n at div (<anonymous>)\n at _c (https://8e4996fa-6556-497e-be07-903b1f8…[TRUNCATED]
+2026-04-13 13:53:51.78
+PharmaTrack runtime error {} {"componentStack":"\n at div (<anonymous>)\n at MapContainerComponent (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/node_modules/.vite/deps/react-leaflet.js?v=bf1782a9:544:34)\n at div (<anonymous>)\n at div (<anonymous>)\n at _c9 (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/src/components/ui/card.tsx:97:12)\n at div (<anonymous>)\n at _c (https://8e4996fa-6556-497e-be07-903b1f8…[TRUNCATED]
+2026-04-13 13:53:51.78
+PharmaTrack runtime error {} {"componentStack":"\n at div (<anonymous>)\n at MapContainerComponent (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/node_modules/.vite/deps/react-leaflet.js?v=bf1782a9:544:34)\n at div (<anonymous>)\n at div (<anonymous>)\n at _c9 (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/src/components/ui/card.tsx:97:12)\n at div (<anonymous>)\n at _c (https://8e4996fa-6556-497e-be07-903b1f8…[TRUNCATED]
+2026-04-13 13:53:51.78
+PharmaTrack runtime error {} {"componentStack":"\n at div (<anonymous>)\n at MapContainerComponent (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/node_modules/.vite/deps/react-leaflet.js?v=bf1782a9:544:34)\n at div (<anonymous>)\n at div (<anonymous>)\n at _c9 (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/src/components/ui/card.tsx:97:12)\n at div (<anonymous>)\n at _c (https://8e4996fa-6556-497e-be07-903b1f8…[TRUNCATED]
+2026-04-13 13:53:51.78
+PharmaTrack runtime error {} {"componentStack":"\n at div (<anonymous>)\n at MapContainerComponent (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/node_modules/.vite/deps/react-leaflet.js?v=bf1782a9:544:34)\n at div (<anonymous>)\n at div (<anonymous>)\n at _c9 (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/src/components/ui/card.tsx:97:12)\n at div (<anonymous>)\n at _c (https://8e4996fa-6556-497e-be07-903b1f8…[TRUNCATED]
+2026-04-13 13:53:51.78
+PharmaTrack runtime error {} {"componentStack":"\n at div (<anonymous>)\n at MapContainerComponent (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/node_modules/.vite/deps/react-leaflet.js?v=bf1782a9:544:34)\n at div (<anonymous>)\n at div (<anonymous>)\n at _c9 (https://8e4996fa-6556-497e-be07-903b1f812336-00-3ob618fzw3iw2.worf.replit.dev/src/components/ui/card.tsx:97:12)\n at div (<anonymous>)\n at _c (https://8e4996fa-6556-497e-be07-903b1f8…[TRUNCATED]
