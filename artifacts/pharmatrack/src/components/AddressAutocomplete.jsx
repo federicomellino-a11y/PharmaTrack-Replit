@@ -43,7 +43,7 @@ async function fetchGoogleSuggestions(input) {
       const { suggestions } = await places.AutocompleteSuggestion.fetchAutocompleteSuggestions({
         input,
         region: 'it',
-        includedPrimaryTypes: ['address'],
+        includedRegionCodes: ['it'],
       });
       return (suggestions || []).map((s) => {
         const pred = s.placePrediction;
