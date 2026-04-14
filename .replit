@@ -46,7 +46,7 @@ packages = ["cargo", "libiconv", "libxcrypt", "rustc"]
 [userenv]
 
 [userenv.shared]
-VITE_GOOGLE_MAPS_KEY = "AIzaSyDwTOs42Eazl0nQ8GbpaqVdPD-ABPdpqzM"
+VITE_GOOGLE_MAPS_KEY = "AIzaSyDK0AljYy8biiw9nTmIcyD5ofia-CX43zs"
 VAPID_PUBLIC_KEY = "BKzzgc-BwqTBX3OgZJMn3R-4QlDRe0Brw0vZX8eGpIYB-BP2fB_g0chFknqnsQ0JdWn8kZDXYSVVxzIGTVAg3Ig"
 VAPID_PRIVATE_KEY = "9dxyrtQ9Yc-e5d9mhvGKaItRZX8RBYfSrXzBoR8w3kE"
 VAPID_SUBJECT = "mailto:support@pharmatrack.app"

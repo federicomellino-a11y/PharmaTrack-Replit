@@ -33,11 +33,25 @@ function loadGoogleMaps() {
   return mapsLoadPromise;
 }
 
+async function fetchLegacySuggestions(input, places) {
+  if (!places?.AutocompleteService) return null;
+  return new Promise((resolve) => {
+    const svc = new places.AutocompleteService();
+    svc.getPlacePredictions(
+      { input, componentRestrictions: { country: 'it' }, types: ['address'], language: 'it' },
+      (predictions, status) => {
+        if (status === places.PlacesServiceStatus.OK && predictions) resolve(predictions);
+        else resolve(null);
+      }
+    );
+  });
+}
+
 async function fetchGoogleSuggestions(input) {
   const places = window.google?.maps?.places;
   if (!places) return null;
 
-  // New Places API (for API keys created after March 1 2025)
+  // New Places API (post-March 2025 keys)
   if (places.AutocompleteSuggestion?.fetchAutocompleteSuggestions) {
     try {
       const { suggestions } = await places.AutocompleteSuggestion.fetchAutocompleteSuggestions({
@@ -45,38 +59,30 @@ async function fetchGoogleSuggestions(input) {
         region: 'it',
         includedRegionCodes: ['it'],
       });
-      return (suggestions || []).map((s) => {
-        const pred = s.placePrediction;
-        return {
-          place_id: pred.placeId,
-          description: pred.text?.text || pred.mainText?.text || '',
-          structured_formatting: {
-            main_text: pred.mainText?.text || '',
-            secondary_text: pred.secondaryText?.text || '',
-          },
-          _newApi: true,
-          _prediction: pred,
-        };
-      });
-    } catch (e) {
-      console.warn('[AddressAutocomplete] AutocompleteSuggestion failed, using Nominatim fallback', e);
-      return null;
+      if (suggestions && suggestions.length > 0) {
+        return suggestions.map((s) => {
+          const pred = s.placePrediction;
+          return {
+            place_id: pred.placeId,
+            description: pred.text?.text || pred.mainText?.text || '',
+            structured_formatting: {
+              main_text: pred.mainText?.text || '',
+              secondary_text: pred.secondaryText?.text || '',
+            },
+            _newApi: true,
+            _prediction: pred,
+          };
+        });
+      }
+      // Empty result from new API → try legacy
+    } catch {
+      // 403 or other error from new API → try legacy
     }
   }
 
-  // Legacy Places API (for older API keys)
-  if (places.AutocompleteService) {
-    return new Promise((resolve) => {
-      const svc = new places.AutocompleteService();
-      svc.getPlacePredictions(
-        { input, componentRestrictions: { country: 'it' }, types: ['address'], language: 'it' },
-        (predictions, status) => {
-          if (status === places.PlacesServiceStatus.OK && predictions) resolve(predictions);
-          else resolve(null);
-        }
-      );
-    });
-  }
+  // Legacy Places API (old key or new API unavailable)
+  const legacy = await fetchLegacySuggestions(input, places);
+  if (legacy) return legacy;
 
   return null;
 }
