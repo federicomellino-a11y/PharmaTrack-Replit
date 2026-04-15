@@ -119,7 +119,7 @@ export default function DriverChat() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[#09090B]">
+      <div className="dark flex min-h-screen items-center justify-center bg-[#09090B]">
         <div className="flex flex-col items-center gap-3">
           <div className="spinner"></div>
           <p className="text-sm text-zinc-400">Caricamento chat…</p>
@@ -129,7 +129,7 @@ export default function DriverChat() {
   }
 
   return (
-    <div className="min-h-screen bg-[#09090B] pb-16" data-testid="driver-chat">
+    <div className="dark min-h-screen bg-[#09090B] pb-16" data-testid="driver-chat">
       <header className="sticky top-0 z-40 glass border-b border-white/5 px-4 py-3">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">

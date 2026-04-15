@@ -20,14 +20,12 @@ import {
   Bell,
   BellRing,
   Building2,
-  CheckCircle2,
   Crown,
   Download,
   Lock,
   MapPinned,
   Moon,
   Palette,
-  RefreshCw,
   Save,
   Shield,
   Smartphone,
@@ -63,11 +61,8 @@ export default function SettingsPage() {
   const { user, updateProfile, logout } = useAuth();
   const { setTheme, isDark } = useTheme();
   const {
-    refreshNotifications,
     notificationPermission,
     requestBrowserNotificationPermission,
-    sendTestNotification,
-    sendServerTestNotification,
     pushSupported,
     pushConfigured,
     pushSubscribed,
@@ -80,9 +75,6 @@ export default function SettingsPage() {
   const [drivers, setDrivers] = useState([]);
   const [saving, setSaving] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
-  const [testingNotifications, setTestingNotifications] = useState(false);
-  const [testingServerNotifications, setTestingServerNotifications] = useState(false);
-  const [refreshingNotifications, setRefreshingNotifications] = useState(false);
   const [installingPwa, setInstallingPwa] = useState(false);
   const [formData, setFormData] = useState(() => buildFormData(user));
   const [settings, setSettings] = useState(() => buildSettingsData(user));
@@ -165,33 +157,6 @@ export default function SettingsPage() {
     toast.message('Richiesta permesso notifiche annullata');
   };
 
-  const handleTestNotification = async () => {
-    if (!settings.notifications_enabled) {
-      toast.error('Attiva prima le notifiche browser nelle impostazioni');
-      return;
-    }
-
-    setTestingNotifications(true);
-    try {
-      const permission = notificationPermission === 'granted'
-        ? 'granted'
-        : await requestBrowserNotificationPermission();
-
-      if (permission !== 'granted') {
-        toast.error('Serve il permesso del browser per inviare la notifica di test');
-        return;
-      }
-
-      const sent = sendTestNotification('Test PharmaTrack', 'Le notifiche e il suono sono attivi correttamente.');
-      if (sent) {
-        toast.success('Notifica locale di test inviata');
-      } else {
-        toast.error('Impossibile inviare la notifica di test');
-      }
-    } finally {
-      setTestingNotifications(false);
-    }
-  };
 
   const handleEnableRealPush = async () => {
     const result = await enablePushNotifications();
@@ -228,29 +193,6 @@ export default function SettingsPage() {
     toast.error(typeof result?.reason === 'string' ? result.reason : 'Disattivazione push non riuscita');
   };
 
-  const handleServerPushTest = async () => {
-    setTestingServerNotifications(true);
-    try {
-      await sendServerTestNotification();
-      toast.success('Notifica server accodata. Controlla il dispositivo anche con app in background.');
-    } catch (err) {
-      toast.error(err.response?.data?.detail || 'Invio test server non riuscito');
-    } finally {
-      setTestingServerNotifications(false);
-    }
-  };
-
-  const handleRefreshNotifications = async () => {
-    setRefreshingNotifications(true);
-    try {
-      await refreshNotifications();
-      toast.success('Notifiche aggiornate');
-    } catch {
-      toast.error('Aggiornamento notifiche non riuscito');
-    } finally {
-      setRefreshingNotifications(false);
-    }
-  };
 
   const handleInstallPwa = async () => {
     setInstallingPwa(true);
@@ -403,7 +345,7 @@ export default function SettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2"><Bell className="w-5 h-5 text-primary" />Notifiche</CardTitle>
-            <CardDescription>Controllo permessi, push reali, test rapido e refresh manuale</CardDescription>
+            <CardDescription>Attiva o disattiva le notifiche push sul dispositivo</CardDescription>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="flex items-center justify-between p-3 rounded-lg bg-secondary/30 gap-3">
@@ -450,15 +392,6 @@ export default function SettingsPage() {
                 </Button>
                 <Button type="button" variant="outline" onClick={handleDisableRealPush} disabled={pushLoading || !pushSubscribed}>
                   <Bell className="w-4 h-4 mr-2" />Disattiva push
-                </Button>
-                <Button type="button" variant="outline" onClick={handleTestNotification} disabled={testingNotifications}>
-                  <CheckCircle2 className="w-4 h-4 mr-2" />{testingNotifications ? 'Invio test locale...' : 'Test locale'}
-                </Button>
-                <Button type="button" variant="outline" onClick={handleServerPushTest} disabled={testingServerNotifications || !pushSubscribed}>
-                  <BellRing className="w-4 h-4 mr-2" />{testingServerNotifications ? 'Invio test server...' : 'Test push server'}
-                </Button>
-                <Button type="button" variant="ghost" onClick={handleRefreshNotifications} disabled={refreshingNotifications}>
-                  <RefreshCw className={`w-4 h-4 mr-2 ${refreshingNotifications ? 'animate-spin' : ''}`} />Aggiorna elenco
                 </Button>
               </div>
             </div>

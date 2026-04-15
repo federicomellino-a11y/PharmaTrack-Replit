@@ -1153,8 +1153,8 @@ async def get_customer_stats(customer_id: str, user: dict = Depends(get_current_
     total_deliveries = len(deliveries)
     completed_deliveries = sum(1 for delivery in deliveries if delivery.get("status") == "delivered")
     cancelled_deliveries = sum(1 for delivery in deliveries if delivery.get("status") == "cancelled")
-    active_deliveries = sum(1 for delivery in deliveries if delivery.get("status") in ["pending", "assigned", "picked_up", "in_transit"])
-    pending_deliveries = sum(1 for delivery in deliveries if delivery.get("status") == "pending")
+    active_deliveries = sum(1 for delivery in deliveries if delivery.get("status") in ["da_preparare", "pronta", "pending", "assigned", "picked_up", "in_transit"])
+    pending_deliveries = sum(1 for delivery in deliveries if delivery.get("status") in ["da_preparare", "pronta", "pending"])
 
     delivered_deliveries = [delivery for delivery in deliveries if delivery.get("status") == "delivered"]
     total_spent = sum((delivery.get("amount") or 0) for delivery in delivered_deliveries)
@@ -1287,7 +1287,7 @@ async def delete_driver(driver_id: str, user: dict = Depends(get_current_user)):
         raise HTTPException(status_code=404, detail="Fattorino non trovato")
     await db.deliveries.update_many(
         {"driver_id": driver_id, "pharmacy_id": user["user_id"], "status": {"$in": ["assigned", "picked_up", "in_transit"]}},
-        {"$set": {"driver_id": None, "status": "pending"}}
+        {"$set": {"driver_id": None, "status": "pronta"}}
     )
     await db.driver_sessions.delete_many({"driver_id": driver_id})
     await db.push_subscriptions.delete_many({"user_id": driver_id, "user_type": "driver"})
@@ -1300,7 +1300,7 @@ async def get_deliveries(status: Optional[str] = None, driver_id: Optional[str] 
     query = {"pharmacy_id": user["user_id"]}
     if status:
         if status == "active":
-            query["status"] = {"$in": ["pending", "assigned", "picked_up", "in_transit"]}
+            query["status"] = {"$in": ["da_preparare", "pronta", "pending", "assigned", "picked_up", "in_transit"]}
         elif status == "completed":
             query["status"] = {"$in": ["delivered", "cancelled"]}
         else:
@@ -1343,7 +1343,7 @@ async def create_delivery(delivery: DeliveryCreate, user: dict = Depends(get_cur
         "customer_name": customer["name"], "customer_phone": customer["phone"], "customer_address": customer["address"],
         "customer_lat": customer.get("customer_lat"), "customer_lng": customer.get("customer_lng"),
         "notes": delivery.notes,
-        "status": "assigned" if assigned_driver else "pending",
+        "status": "assigned" if assigned_driver else "da_preparare",
         "payment_method": delivery.payment_method, "amount": delivery.amount,
         "amount_given": delivery.amount_given, "change_due": change_due, "payment_collected": False,
         "scheduled_date": delivery.scheduled_date, "scheduled_time": delivery.scheduled_time,
@@ -1373,7 +1373,7 @@ async def update_delivery(delivery_id: str, update: DeliveryUpdate, user: dict =
     update_data = {"updated_at": datetime.now(timezone.utc).isoformat()}
     if update.driver_id is not None:
         update_data["driver_id"] = update.driver_id
-        if delivery["status"] == "pending":
+        if delivery["status"] in ["pending", "da_preparare", "pronta"]:
             update_data["status"] = "assigned"
     if update.status is not None:
         effective_driver_id = update.driver_id if update.driver_id is not None else delivery.get("driver_id")
@@ -1669,7 +1669,7 @@ async def get_statistics(user: dict = Depends(get_current_user)):
     total_drivers = await db.drivers.count_documents({"pharmacy_id": pharmacy_id})
     active_drivers = await db.drivers.count_documents({"pharmacy_id": pharmacy_id, "is_active": True})
     total_deliveries = await db.deliveries.count_documents({"pharmacy_id": pharmacy_id})
-    pending_deliveries = await db.deliveries.count_documents({"pharmacy_id": pharmacy_id, "status": "pending"})
+    pending_deliveries = await db.deliveries.count_documents({"pharmacy_id": pharmacy_id, "status": {"$in": ["da_preparare", "pronta", "pending"]}})
     active_deliveries = await db.deliveries.count_documents({"pharmacy_id": pharmacy_id, "status": {"$in": ["assigned", "picked_up", "in_transit"]}})
     completed_deliveries = await db.deliveries.count_documents({"pharmacy_id": pharmacy_id, "status": "delivered"})
     cancelled_deliveries = await db.deliveries.count_documents({"pharmacy_id": pharmacy_id, "status": "cancelled"})

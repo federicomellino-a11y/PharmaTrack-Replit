@@ -241,19 +241,23 @@
 }
 
 /* ===== STATUS BADGES ===== */
-.status-pending   { background: hsl(45 93% 47% / 0.12); color: hsl(38 92% 40%); border: 1px solid hsl(45 93% 47% / 0.2); }
-.status-assigned  { background: hsl(213 94% 68% / 0.12); color: hsl(213 94% 40%); border: 1px solid hsl(213 94% 68% / 0.2); }
-.status-picked_up { background: hsl(199 89% 48% / 0.12); color: hsl(199 89% 35%); border: 1px solid hsl(199 89% 48% / 0.2); }
-.status-in_transit{ background: hsl(var(--primary) / 0.12); color: hsl(var(--primary)); border: 1px solid hsl(var(--primary) / 0.2); }
-.status-delivered { background: hsl(142 76% 36% / 0.12); color: hsl(142 76% 30%); border: 1px solid hsl(142 76% 36% / 0.2); }
-.status-cancelled { background: hsl(var(--destructive) / 0.1); color: hsl(var(--destructive)); border: 1px solid hsl(var(--destructive) / 0.2); }
+.status-da_preparare { background: hsl(45 93% 47% / 0.12); color: hsl(38 92% 40%); border: 1px solid hsl(45 93% 47% / 0.2); }
+.status-pending      { background: hsl(45 93% 47% / 0.12); color: hsl(38 92% 40%); border: 1px solid hsl(45 93% 47% / 0.2); }
+.status-pronta       { background: hsl(150 60% 45% / 0.12); color: hsl(150 60% 32%); border: 1px solid hsl(150 60% 45% / 0.2); }
+.status-assigned     { background: hsl(213 94% 68% / 0.12); color: hsl(213 94% 40%); border: 1px solid hsl(213 94% 68% / 0.2); }
+.status-picked_up    { background: hsl(199 89% 48% / 0.12); color: hsl(199 89% 35%); border: 1px solid hsl(199 89% 48% / 0.2); }
+.status-in_transit   { background: hsl(var(--primary) / 0.12); color: hsl(var(--primary)); border: 1px solid hsl(var(--primary) / 0.2); }
+.status-delivered    { background: hsl(142 76% 36% / 0.12); color: hsl(142 76% 30%); border: 1px solid hsl(142 76% 36% / 0.2); }
+.status-cancelled    { background: hsl(var(--destructive) / 0.1); color: hsl(var(--destructive)); border: 1px solid hsl(var(--destructive) / 0.2); }
 
-.dark .status-pending   { color: hsl(45 93% 65%); }
-.dark .status-assigned  { color: hsl(213 94% 75%); }
-.dark .status-picked_up { color: hsl(199 89% 65%); }
-.dark .status-in_transit{ color: hsl(var(--primary)); }
-.dark .status-delivered { color: hsl(142 76% 55%); }
-.dark .status-cancelled { color: hsl(var(--destructive)); }
+.dark .status-da_preparare { color: hsl(45 93% 65%); }
+.dark .status-pending      { color: hsl(45 93% 65%); }
+.dark .status-pronta       { color: hsl(150 60% 65%); }
+.dark .status-assigned     { color: hsl(213 94% 75%); }
+.dark .status-picked_up    { color: hsl(199 89% 65%); }
+.dark .status-in_transit   { color: hsl(var(--primary)); }
+.dark .status-delivered    { color: hsl(142 76% 55%); }
+.dark .status-cancelled    { color: hsl(var(--destructive)); }
 
 /* ===== CHAT BUBBLES ===== */
 .chat-bubble {

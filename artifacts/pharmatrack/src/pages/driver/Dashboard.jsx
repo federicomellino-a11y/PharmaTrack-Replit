@@ -164,14 +164,14 @@ export default function DriverDashboard() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#09090B]">
+      <div className="dark min-h-screen flex items-center justify-center bg-[#09090B]">
         <div className="spinner"></div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#09090B] pb-20" data-testid="driver-dashboard">
+    <div className="dark min-h-screen bg-[#09090B] pb-20" data-testid="driver-dashboard">
       <header className="sticky top-0 z-40 glass px-4 py-3">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">

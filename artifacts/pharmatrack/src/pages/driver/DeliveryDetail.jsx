@@ -122,7 +122,7 @@ export default function DriverDeliveryDetail() {
 
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#09090B]">
+      <div className="dark min-h-screen flex items-center justify-center bg-[#09090B]">
         <div className="spinner"></div>
       </div>
     );
@@ -135,7 +135,7 @@ export default function DriverDeliveryDetail() {
   const nextAction = getNextAction();
 
   return (
-    <div className="min-h-screen bg-[#09090B] pb-24" data-testid="delivery-detail">
+    <div className="dark min-h-screen bg-[#09090B] pb-24" data-testid="delivery-detail">
       {/* Map */}
       <div className="h-64 relative">
         {coordinates ? (
@@ -292,7 +292,7 @@ export default function DriverDeliveryDetail() {
               {/* Navigate button */}
               <Button 
                 variant="outline"
-                className="w-full border-zinc-700"
+                className="w-full border-zinc-700 text-zinc-200 hover:text-white hover:border-zinc-500"
                 asChild
               >
                 <a 

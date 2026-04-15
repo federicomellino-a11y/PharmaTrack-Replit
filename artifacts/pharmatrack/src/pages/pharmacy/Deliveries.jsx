@@ -9,20 +9,21 @@ import { Label } from '../../components/ui/label';
 import { Textarea } from '../../components/ui/textarea';
 import { Badge } from '../../components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../../components/ui/dialog';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '../../components/ui/dialog';
 import { Tabs, TabsList, TabsTrigger } from '../../components/ui/tabs';
 import { ScrollArea } from '../../components/ui/scroll-area';
 import {
   Search, Plus, Package, MapPin, Phone, User, Clock, Truck, CheckCircle2, XCircle,
-  Euro, CreditCard, Banknote, Calculator, Pencil, Calendar, AlertTriangle, Filter, RefreshCw, Printer
+  Euro, CreditCard, Banknote, Calculator, Pencil, Calendar, AlertTriangle, Filter, RefreshCw, Printer,
+  ClipboardCheck, ChevronRight
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '../../contexts/AuthContext';
 import { ensureArray } from '@/lib/collections';
 
 
-const STATUS_LABELS = { pending: 'In attesa', assigned: 'Assegnata', picked_up: 'Ritirata', in_transit: 'In consegna', delivered: 'Consegnata', cancelled: 'Annullata' };
-const STATUS_ICONS = { pending: Clock, assigned: User, picked_up: Package, in_transit: Truck, delivered: CheckCircle2, cancelled: XCircle };
+const STATUS_LABELS = { da_preparare: 'Da preparare', pending: 'Da preparare', pronta: 'Pronta', assigned: 'Assegnata', picked_up: 'Ritirata', in_transit: 'In consegna', delivered: 'Consegnata', cancelled: 'Annullata' };
+const STATUS_ICONS = { da_preparare: Clock, pending: Clock, pronta: ClipboardCheck, assigned: User, picked_up: Package, in_transit: Truck, delivered: CheckCircle2, cancelled: XCircle };
 const PRIORITY_LABELS = { low: 'Bassa', normal: 'Normale', high: 'Alta', urgent: 'Urgente' };
 const PRIORITY_ICONS = { low: null, normal: null, high: AlertTriangle, urgent: AlertTriangle };
 
@@ -105,6 +106,7 @@ export default function DeliveriesPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [assignDialogOpen, setAssignDialogOpen] = useState(false);
+  const [prontaDialogOpen, setProntaDialogOpen] = useState(false);
   const [selectedDelivery, setSelectedDelivery] = useState(null);
   const [form, setForm] = useState({
     customer_id: 'none', notes: '', payment_method: 'cash',
@@ -214,16 +216,33 @@ export default function DeliveriesPage() {
     } catch { toast.error('Errore'); }
   };
 
+  const handleMarkPronta = async (e) => {
+    e.preventDefault();
+    if (!validateCashForm()) return;
+    try {
+      await axios.put(`${API}/deliveries/${selectedDelivery.delivery_id}`, {
+        status: 'pronta',
+        payment_method: form.payment_method,
+        amount: normalizeMoney(form.amount),
+        amount_given: normalizeMoney(form.amount_given),
+      }, { withCredentials: true });
+      toast.success('Consegna segnata come pronta');
+      setProntaDialogOpen(false);
+      setSelectedDelivery(null);
+      resetForm();
+      fetchData();
+    } catch (err) { toast.error(err.response?.data?.detail || 'Errore'); }
+  };
+
   const handleAdvanceStatus = async (delivery) => {
     const next = {
-      pending: 'in_transit',
       assigned: 'in_transit',
       picked_up: 'in_transit',
       in_transit: 'delivered',
     };
     const nextStatus = next[delivery.status];
     if (!nextStatus) return;
-    if (delivery.status === 'pending' && !delivery.driver_id) {
+    if (delivery.status === 'assigned' && !delivery.driver_id) {
       toast.error('Assegna prima un fattorino per avviare la consegna');
       setSelectedDelivery(delivery);
       setAssignDialogOpen(true);
@@ -246,7 +265,7 @@ export default function DeliveriesPage() {
 
   const filtered = safeDeliveries.filter(d => {
     const matchTab = activeTab === 'active'
-      ? ['pending', 'assigned', 'picked_up', 'in_transit'].includes(d.status)
+      ? ['da_preparare', 'pronta', 'pending', 'assigned', 'picked_up', 'in_transit'].includes(d.status)
       : ['delivered', 'cancelled'].includes(d.status);
     const matchSearch = !searchTerm ||
       (d.customer_name || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -257,8 +276,8 @@ export default function DeliveriesPage() {
     return matchTab && matchSearch && matchDriver;
   });
 
-  const activeCount = safeDeliveries.filter(d => ['pending','assigned','picked_up','in_transit'].includes(d.status)).length;
-  const pendingCount = safeDeliveries.filter(d => d.status === 'pending').length;
+  const activeCount = safeDeliveries.filter(d => ['da_preparare', 'pronta', 'pending', 'assigned', 'picked_up', 'in_transit'].includes(d.status)).length;
+  const pendingCount = safeDeliveries.filter(d => ['da_preparare', 'pronta', 'pending'].includes(d.status)).length;
 
   const dialogCustomers = safeCustomers.filter((customer) => {
     const term = customerSearchTerm.trim().toLowerCase();
@@ -360,6 +379,7 @@ export default function DeliveriesPage() {
                         ${d.status === 'delivered' ? 'bg-emerald-500/10 text-emerald-600' :
                           d.status === 'cancelled' ? 'bg-destructive/10 text-destructive' :
                           d.status === 'in_transit' ? 'bg-primary/10 text-primary' :
+                          d.status === 'pronta' ? 'bg-green-500/10 text-green-600' :
                           'bg-secondary text-muted-foreground'}`}>
                         <StatusIcon className="w-5 h-5" />
                       </div>
@@ -419,8 +439,8 @@ export default function DeliveriesPage() {
                             </p>
                           </div>
                         )}
-                        {['pending','assigned','picked_up','in_transit'].includes(d.status) && (
-                          <div className="flex gap-1.5">
+                        {['da_preparare', 'pronta', 'pending', 'assigned', 'picked_up', 'in_transit'].includes(d.status) && (
+                          <div className="flex gap-1.5 flex-wrap justify-end">
                             <Button variant="outline" size="sm" className="h-7 px-2 text-xs"
                               onClick={() => printDeliverySlip(d, safeDrivers, user)}
                               title="Stampa bolla">
@@ -429,19 +449,31 @@ export default function DeliveriesPage() {
                             <Button variant="outline" size="sm" className="h-7 px-2 text-xs"
                               onClick={() => {
                                 setSelectedDelivery(d);
-                                setForm({ ...form, notes: d.notes || '', payment_method: d.payment_method, amount: d.amount || '', amount_given: d.amount_given || '', scheduled_date: d.scheduled_date || '', scheduled_time: d.scheduled_time || '' });
+                                setForm({ ...form, notes: d.notes || '', payment_method: d.payment_method || 'cash', amount: d.amount || '', amount_given: d.amount_given || '', scheduled_date: d.scheduled_date || '', scheduled_time: d.scheduled_time || '' });
                                 setEditDialogOpen(true);
                               }}>
                               <Pencil className="w-3 h-3" />
                             </Button>
-                            <Button variant="outline" size="sm" className="h-7 px-2 text-xs"
-                              onClick={() => { setSelectedDelivery(d); setAssignDialogOpen(true); }}>
-                              <Truck className="w-3 h-3" />
-                            </Button>
-                            {['pending','assigned','picked_up'].includes(d.status) && (
+                            {['da_preparare', 'pending'].includes(d.status) && (
+                              <Button size="sm" className="h-7 px-2 text-xs bg-amber-500 hover:bg-amber-600 text-white"
+                                onClick={() => {
+                                  setSelectedDelivery(d);
+                                  setForm({ ...form, payment_method: d.payment_method || 'cash', amount: d.amount || '', amount_given: d.amount_given || '' });
+                                  setProntaDialogOpen(true);
+                                }}>
+                                <ClipboardCheck className="w-3 h-3 mr-1" />Pronta
+                              </Button>
+                            )}
+                            {['pronta', 'assigned', 'picked_up'].includes(d.status) && (
+                              <Button variant="outline" size="sm" className="h-7 px-2 text-xs"
+                                onClick={() => { setSelectedDelivery(d); setAssignDialogOpen(true); }}>
+                                <Truck className="w-3 h-3" />
+                              </Button>
+                            )}
+                            {['assigned', 'picked_up'].includes(d.status) && (
                               <Button size="sm" className="h-7 px-2 text-xs bg-primary hover:bg-primary/90 text-primary-foreground"
                                 onClick={() => handleAdvanceStatus(d)}>
-                                <Package className="w-3 h-3 mr-1" />Avvia
+                                <ChevronRight className="w-3 h-3 mr-1" />Avvia
                               </Button>
                             )}
                             {d.status === 'in_transit' && (
@@ -473,6 +505,9 @@ export default function DeliveriesPage() {
             <DialogTitle className="flex items-center gap-2">
               <Package className="w-5 h-5 text-primary" />Nuova Consegna
             </DialogTitle>
+            <DialogDescription>
+              Fase 1 — Seleziona cliente e aggiungi note. Il pagamento si aggiunge quando la consegna è pronta.
+            </DialogDescription>
           </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4 py-2">
             <div className="form-group space-y-2">
@@ -507,54 +542,20 @@ export default function DeliveriesPage() {
               </Select>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="form-group">
-                <Label>Priorità</Label>
-                <Select value={form.priority} onValueChange={v => setForm({...form, priority: v})}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="low">🟢 Bassa</SelectItem>
-                    <SelectItem value="normal">🔵 Normale</SelectItem>
-                    <SelectItem value="high">🟡 Alta</SelectItem>
-                    <SelectItem value="urgent">🔴 Urgente</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="form-group">
-                <Label>Pagamento</Label>
-                <Select value={form.payment_method} onValueChange={v => setForm({...form, payment_method: v})}>
-                  <SelectTrigger><SelectValue /></SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="cash">💵 Contanti</SelectItem>
-                    <SelectItem value="pos">💳 POS</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
+            <div className="form-group">
+              <Label>Priorità</Label>
+              <Select value={form.priority} onValueChange={v => setForm({...form, priority: v})}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="low">🟢 Bassa</SelectItem>
+                  <SelectItem value="normal">🔵 Normale</SelectItem>
+                  <SelectItem value="high">🟡 Alta</SelectItem>
+                  <SelectItem value="urgent">🔴 Urgente</SelectItem>
+                </SelectContent>
+              </Select>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div className="form-group">
-                <Label>Importo (€)</Label>
-                <Input type="number" step="0.01" min="0" placeholder="0.00"
-                  value={form.amount} onChange={e => setForm({...form, amount: e.target.value})} />
-              </div>
-              {form.payment_method === 'cash' && (
-                <div className="form-group">
-                  <Label>Pagato con (€)</Label>
-                  <Input type="number" step="0.01" min="0" placeholder="0.00"
-                    value={form.amount_given} onChange={e => setForm({...form, amount_given: e.target.value})} />
-                </div>
-              )}
-            </div>
 
-            {form.payment_method === 'cash' && change_due !== null && (
-              <div className={`flex items-center gap-2 p-3 rounded-xl border ${change_due >= 0 ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-destructive/10 border-destructive/20'}`}>
-                <Calculator className={`w-4 h-4 ${change_due >= 0 ? 'text-emerald-600' : 'text-destructive'}`} />
-                <span className={`text-sm font-semibold ${change_due >= 0 ? 'text-emerald-700' : 'text-destructive'}`}>
-                  {change_due >= 0 ? `Resto: ${formatCurrency(change_due)}` : 'Il pagato con è inferiore all’importo'}
-                </span>
-              </div>
-            )}
 
             <div className="grid grid-cols-2 gap-3">
               <div className="form-group">
@@ -581,6 +582,62 @@ export default function DeliveriesPage() {
               </Button>
               <Button type="submit" className="btn-primary">
                 <Package className="w-4 h-4 mr-1.5" />Crea Consegna
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Segna Pronta dialog — Fase 2: aggiunge pagamento */}
+      <Dialog open={prontaDialogOpen} onOpenChange={(o) => { if (!o) { setSelectedDelivery(null); resetForm(); } setProntaDialogOpen(o); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ClipboardCheck className="w-5 h-5 text-amber-500" />Segna come Pronta
+            </DialogTitle>
+            <DialogDescription>
+              Fase 2 — Aggiungi il metodo di pagamento per marcare la consegna come pronta.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleMarkPronta} className="space-y-4 py-2">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="form-group">
+                <Label>Pagamento</Label>
+                <Select value={form.payment_method} onValueChange={v => setForm({...form, payment_method: v})}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="cash">💵 Contanti</SelectItem>
+                    <SelectItem value="pos">💳 POS</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="form-group">
+                <Label>Importo (€)</Label>
+                <Input type="number" step="0.01" min="0" placeholder="0.00"
+                  value={form.amount} onChange={e => setForm({...form, amount: e.target.value})} />
+              </div>
+            </div>
+            {form.payment_method === 'cash' && (
+              <div className="form-group">
+                <Label>Pagato con (€)</Label>
+                <Input type="number" step="0.01" min="0" placeholder="0.00"
+                  value={form.amount_given} onChange={e => setForm({...form, amount_given: e.target.value})} />
+              </div>
+            )}
+            {form.payment_method === 'cash' && change_due !== null && (
+              <div className={`flex items-center gap-2 p-3 rounded-xl border ${change_due >= 0 ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-destructive/10 border-destructive/20'}`}>
+                <Calculator className={`w-4 h-4 ${change_due >= 0 ? 'text-emerald-600' : 'text-destructive'}`} />
+                <span className={`text-sm font-semibold ${change_due >= 0 ? 'text-emerald-700' : 'text-destructive'}`}>
+                  {change_due >= 0 ? `Resto: ${formatCurrency(change_due)}` : 'Il pagato con non copre l'importo'}
+                </span>
+              </div>
+            )}
+            <DialogFooter className="gap-2">
+              <Button type="button" variant="outline" onClick={() => { setProntaDialogOpen(false); setSelectedDelivery(null); resetForm(); }}>
+                Annulla
+              </Button>
+              <Button type="submit" className="bg-amber-500 hover:bg-amber-600 text-white">
+                <ClipboardCheck className="w-4 h-4 mr-1.5" />Segna come Pronta
               </Button>
             </DialogFooter>
           </form>
