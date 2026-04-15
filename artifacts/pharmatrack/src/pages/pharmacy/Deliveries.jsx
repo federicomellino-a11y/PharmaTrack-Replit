@@ -101,6 +101,8 @@ export default function DeliveriesPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [customerSearchTerm, setCustomerSearchTerm] = useState('');
+  const [customerDropdownOpen, setCustomerDropdownOpen] = useState(false);
+  const customerInputRef = React.useRef(null);
   const [activeTab, setActiveTab] = useState('active');
   const [filterDriver, setFilterDriver] = useState('all');
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -137,6 +139,7 @@ export default function DeliveriesPage() {
   const resetForm = () => {
     setForm({ customer_id: 'none', notes: '', payment_method: 'cash', amount: '', amount_given: '', scheduled_date: '', scheduled_time: '', priority: 'normal' });
     setCustomerSearchTerm('');
+    setCustomerDropdownOpen(false);
   };
 
   const normalizeMoney = (value) => {
@@ -286,6 +289,7 @@ export default function DeliveriesPage() {
       .filter(Boolean)
       .some((value) => value.toLowerCase().includes(term));
   });
+  const selectedCustomer = safeCustomers.find(c => c.customer_id === form.customer_id) || null;
 
   const amountValue = normalizeMoney(form.amount);
   const amountGivenValue = normalizeMoney(form.amount_given);
@@ -511,35 +515,86 @@ export default function DeliveriesPage() {
           </DialogHeader>
           <form onSubmit={handleCreate} className="space-y-4 py-2">
             <div className="form-group space-y-2">
-              <Label>Cliente *</Label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  placeholder="Scrivi il nome del cliente per filtrare..."
-                  value={customerSearchTerm}
-                  onChange={(e) => setCustomerSearchTerm(e.target.value)}
-                  className="pl-9"
-                />
-              </div>
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-xs text-muted-foreground">Per creare una consegna devi prima selezionare un cliente registrato.</p>
-                <Button type="button" variant="outline" size="sm" onClick={() => window.location.href = '/customers?new=true'}>
-                  <Plus className="w-3.5 h-3.5 mr-1" />Nuovo cliente
+              <div className="flex items-center justify-between">
+                <Label>Cliente *</Label>
+                <Button type="button" variant="ghost" size="sm" className="h-6 text-xs text-muted-foreground hover:text-primary px-2"
+                  onClick={() => window.location.href = '/customers?new=true'}>
+                  <Plus className="w-3 h-3 mr-1" />Nuovo cliente
                 </Button>
               </div>
-              <Select value={form.customer_id} onValueChange={v => setForm({...form, customer_id: v})}>
-                <SelectTrigger><SelectValue placeholder="Seleziona cliente..." /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="none" disabled>Seleziona cliente...</SelectItem>
-                  {dialogCustomers.length === 0 ? (
-                    <SelectItem value="no-results" disabled>Nessun cliente trovato</SelectItem>
-                  ) : dialogCustomers.map(c => (
-                    <SelectItem key={c.customer_id} value={c.customer_id}>
-                      {c.name} · {c.address?.substring(0, 28)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              {selectedCustomer ? (
+                <div className="flex items-center gap-3 p-3 rounded-xl bg-primary/5 border border-primary/20">
+                  <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                    <User className="w-4 h-4 text-primary" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-semibold text-sm truncate">{selectedCustomer.name}</p>
+                    <p className="text-xs text-muted-foreground truncate">
+                      {selectedCustomer.phone && <span>{selectedCustomer.phone} · </span>}
+                      {selectedCustomer.address}
+                    </p>
+                  </div>
+                  <Button type="button" variant="ghost" size="sm" className="shrink-0 text-muted-foreground hover:text-destructive h-8 w-8 p-0"
+                    onClick={() => { setForm({...form, customer_id: 'none'}); setCustomerSearchTerm(''); setTimeout(() => customerInputRef.current?.focus(), 50); }}>
+                    <XCircle className="w-4 h-4" />
+                  </Button>
+                </div>
+              ) : (
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground z-10 pointer-events-none" />
+                  <Input
+                    ref={customerInputRef}
+                    placeholder="Cerca per nome, telefono o indirizzo..."
+                    value={customerSearchTerm}
+                    onChange={(e) => { setCustomerSearchTerm(e.target.value); setCustomerDropdownOpen(true); }}
+                    onFocus={() => setCustomerDropdownOpen(true)}
+                    onBlur={() => setTimeout(() => setCustomerDropdownOpen(false), 150)}
+                    className="pl-9"
+                    autoComplete="off"
+                  />
+                  {customerDropdownOpen && (
+                    <div className="absolute top-full left-0 right-0 z-50 mt-1 bg-background border border-border rounded-xl shadow-lg overflow-hidden">
+                      <div className="max-h-52 overflow-y-auto">
+                        {dialogCustomers.length === 0 ? (
+                          <div className="p-4 text-center">
+                            <p className="text-sm text-muted-foreground mb-2">Nessun cliente trovato</p>
+                            <Button type="button" variant="outline" size="sm" onMouseDown={() => window.location.href = '/customers?new=true'}>
+                              <Plus className="w-3.5 h-3.5 mr-1" />Aggiungi cliente
+                            </Button>
+                          </div>
+                        ) : (
+                          <>
+                            {dialogCustomers.slice(0, 8).map(c => (
+                              <button type="button" key={c.customer_id}
+                                className="w-full flex items-center gap-3 px-4 py-2.5 text-left hover:bg-accent transition-colors border-b border-border/50 last:border-0"
+                                onMouseDown={() => {
+                                  setForm({...form, customer_id: c.customer_id});
+                                  setCustomerSearchTerm('');
+                                  setCustomerDropdownOpen(false);
+                                }}>
+                                <div className="w-7 h-7 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                                  <User className="w-3.5 h-3.5 text-primary" />
+                                </div>
+                                <div className="flex-1 min-w-0">
+                                  <p className="text-sm font-medium truncate">{c.name}</p>
+                                  <p className="text-xs text-muted-foreground truncate">
+                                    {c.phone ? `${c.phone} · ` : ''}{c.address}
+                                  </p>
+                                </div>
+                              </button>
+                            ))}
+                            {dialogCustomers.length > 8 && (
+                              <div className="px-4 py-2 text-xs text-muted-foreground text-center bg-muted/30">
+                                +{dialogCustomers.length - 8} altri risultati · scrivi per affinare
+                              </div>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
 
             <div className="form-group">
@@ -628,7 +683,7 @@ export default function DeliveriesPage() {
               <div className={`flex items-center gap-2 p-3 rounded-xl border ${change_due >= 0 ? 'bg-emerald-500/10 border-emerald-500/20' : 'bg-destructive/10 border-destructive/20'}`}>
                 <Calculator className={`w-4 h-4 ${change_due >= 0 ? 'text-emerald-600' : 'text-destructive'}`} />
                 <span className={`text-sm font-semibold ${change_due >= 0 ? 'text-emerald-700' : 'text-destructive'}`}>
-                  {change_due >= 0 ? `Resto: ${formatCurrency(change_due)}` : 'Il pagato con non copre l'importo'}
+                  {change_due >= 0 ? `Resto: ${formatCurrency(change_due)}` : "Il pagato con non copre l'importo"}
                 </span>
               </div>
             )}
