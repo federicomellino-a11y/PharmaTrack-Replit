@@ -1,0 +1,2 @@
+- [GitHub API workflow](github-api.md) — server.py supera il limite args di curl; usare Python urllib per tutti i push grandi
+- [PharmaTrack repo](pharmatrack-repo.md) — repo GitHub separato da Replit; non toccare artifacts/api-server locale
