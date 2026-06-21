@@ -1,0 +1,50 @@
+2026-06-21T09:45:34.34811108Z            ^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-06-21T09:45:34.34811574Z   File "/opt/render/project/src/.venv/lib/python3.11/site-packages/click/core.py", line 1445, in main
+2026-06-21T09:45:34.34813366Z     rv = self.invoke(ctx)
+2026-06-21T09:45:34.34814434Z          ^^^^^^^^^^^^^^^^
+2026-06-21T09:45:34.348147791Z   File "/opt/render/project/src/.venv/lib/python3.11/site-packages/click/core.py", line 1308, in invoke
+2026-06-21T09:45:34.348439727Z     return ctx.invoke(self.callback, **ctx.params)
+2026-06-21T09:45:34.348445307Z            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-06-21T09:45:34.348448467Z   File "/opt/render/project/src/.venv/lib/python3.11/site-packages/click/core.py", line 877, in invoke
+2026-06-21T09:45:34.348742774Z     return callback(*args, **kwargs)
+2026-06-21T09:45:34.348760595Z            ^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-06-21T09:45:34.348808036Z   File "/opt/render/project/src/.venv/lib/python3.11/site-packages/uvicorn/main.py", line 416, in main
+2026-06-21T09:45:34.349055632Z     run(
+2026-06-21T09:45:34.349060862Z   File "/opt/render/project/src/.venv/lib/python3.11/site-packages/uvicorn/main.py", line 587, in run
+2026-06-21T09:45:34.349296467Z     server.run()
+2026-06-21T09:45:34.349384619Z   File "/opt/render/project/src/.venv/lib/python3.11/site-packages/uvicorn/server.py", line 61, in run
+2026-06-21T09:45:34.349551053Z     return asyncio.run(self.serve(sockets=sockets))
+2026-06-21T09:45:34.349888751Z            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-06-21T09:45:34.349899501Z   File "/opt/render/project/python/Python-3.11.9/lib/python3.11/asyncio/runners.py", line 190, in run
+2026-06-21T09:45:34.349903601Z     return runner.run(main)
+2026-06-21T09:45:34.349906911Z            ^^^^^^^^^^^^^^^^
+2026-06-21T09:45:34.349915521Z   File "/opt/render/project/python/Python-3.11.9/lib/python3.11/asyncio/runners.py", line 118, in run
+2026-06-21T09:45:34.350030024Z     return self._loop.run_until_complete(task)
+2026-06-21T09:45:34.350079905Z            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-06-21T09:45:34.350086136Z   File "/opt/render/project/python/Python-3.11.9/lib/python3.11/asyncio/base_events.py", line 654, in run_until_complete
+2026-06-21T09:45:34.350225079Z     return future.result()
+2026-06-21T09:45:34.350229549Z            ^^^^^^^^^^^^^^^
+2026-06-21T09:45:34.350235909Z   File "/opt/render/project/src/.venv/lib/python3.11/site-packages/uvicorn/server.py", line 68, in serve
+2026-06-21T09:45:34.350344171Z     config.load()
+2026-06-21T09:45:34.350350962Z   File "/opt/render/project/src/.venv/lib/python3.11/site-packages/uvicorn/config.py", line 467, in load
+2026-06-21T09:45:34.350602277Z     self.loaded_app = import_from_string(self.app)
+2026-06-21T09:45:34.350606668Z                       ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-06-21T09:45:34.350609458Z   File "/opt/render/project/src/.venv/lib/python3.11/site-packages/uvicorn/importer.py", line 21, in import_from_string
+2026-06-21T09:45:34.350821213Z     module = importlib.import_module(module_str)
+2026-06-21T09:45:34.350829363Z              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-06-21T09:45:34.350832113Z   File "/opt/render/project/python/Python-3.11.9/lib/python3.11/importlib/__init__.py", line 126, in import_module
+2026-06-21T09:45:34.350967826Z     return _bootstrap._gcd_import(name[level:], package, level)
+2026-06-21T09:45:34.351046608Z            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+2026-06-21T09:45:34.351051108Z   File "<frozen importlib._bootstrap>", line 1204, in _gcd_import
+2026-06-21T09:45:34.351054118Z   File "<frozen importlib._bootstrap>", line 1176, in _find_and_load
+2026-06-21T09:45:34.351058998Z   File "<frozen importlib._bootstrap>", line 1147, in _find_and_load_unlocked
+2026-06-21T09:45:34.351061758Z   File "<frozen importlib._bootstrap>", line 690, in _load_unlocked
+2026-06-21T09:45:34.351073208Z   File "<frozen importlib._bootstrap_external>", line 940, in exec_module
+2026-06-21T09:45:34.351075908Z   File "<frozen importlib._bootstrap>", line 241, in _call_with_frames_removed
+2026-06-21T09:45:34.35113968Z   File "/opt/render/project/src/backend/server.py", line 70, in <module>
+2026-06-21T09:45:34.351184941Z     logger.warning("Sentry init failed: %s", _sentry_exc)
+2026-06-21T09:45:34.351188221Z     ^^^^^^
+2026-06-21T09:45:34.351312114Z NameError: name 'logger' is not defined
+2026-06-21T09:45:37.578590113Z ==> Exited with status 1
+2026-06-21T09:45:37.580417518Z ==> Common ways to troubleshoot your deploy: https://render.com/docs/troubleshooting-deploys
+2026-06-21T09:45:43.005244382Z ==> Running 'uvicorn server:app --host 0.0.0.0 --port $PORT --workers 1'
