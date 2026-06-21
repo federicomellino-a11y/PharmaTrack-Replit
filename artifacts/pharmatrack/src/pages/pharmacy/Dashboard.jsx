@@ -131,7 +131,7 @@ export default function PharmacyDashboard() {
       mounted = false;
     };
   }, [user]);
-  const statusLabels = { pending: 'In attesa', assigned: 'Assegnata', picked_up: 'Ritirata', in_transit: 'In consegna' };
+  const statusLabels = { da_preparare: 'Da preparare', pending: 'Da preparare', pronta: 'Pronta', assigned: 'Assegnata', picked_up: 'Ritirata', in_transit: 'In consegna', delivered: 'Consegnata', cancelled: 'Annullata' };
 
   if (loading) return (
     <Layout>

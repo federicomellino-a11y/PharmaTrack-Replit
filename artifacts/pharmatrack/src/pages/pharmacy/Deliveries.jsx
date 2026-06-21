@@ -10,6 +10,7 @@ import { Textarea } from '../../components/ui/textarea';
 import { Badge } from '../../components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogFooter } from '../../components/ui/dialog';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import { Tabs, TabsList, TabsTrigger } from '../../components/ui/tabs';
 import { ScrollArea } from '../../components/ui/scroll-area';
 import {
@@ -204,10 +205,13 @@ export default function DeliveriesPage() {
     } catch { toast.error('Errore assegnazione'); }
   };
 
-  const handleCancel = async (id) => {
-    if (!window.confirm('Annullare questa consegna?')) return;
+  const handleCancel = (id) => {
+    setCancelDialog({ open: true, id });
+  };
+
+  const handleCancelConfirmed = async () => {
     try {
-      await axios.put(`${API}/deliveries/${id}`, { status: 'cancelled' }, { withCredentials: true });
+      await axios.put(`${API}/deliveries/${cancelDialog.id}`, { status: 'cancelled' }, { withCredentials: true });
       toast.success('Consegna annullata'); fetchData();
     } catch { toast.error('Errore'); }
   };
@@ -782,6 +786,14 @@ export default function DeliveriesPage() {
           </div>
         </DialogContent>
       </Dialog>
+      <ConfirmDialog
+        open={cancelDialog?.open || false}
+        onOpenChange={(open) => setCancelDialog(prev => ({ ...prev, open }))}
+        title="Annulla consegna"
+        description="La consegna verrà marcata come annullata. Questa azione non può essere annullata."
+        onConfirm={handleCancelConfirmed}
+        confirmText="Annulla consegna"
+      />
     </Layout>
   );
 }

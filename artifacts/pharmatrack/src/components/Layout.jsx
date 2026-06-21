@@ -15,7 +15,7 @@ import { ensureArray } from '@/lib/collections';
 import {
   LayoutDashboard, Users, Package, Truck, MessageSquare, Archive, Settings,
   Bell, LogOut, Menu, X, ChevronRight, BarChart3, Stethoscope,
-  Phone, StickyNote, Sun, Moon, Plus, Home, Check, Trash2, RefreshCw, Map
+  Phone, StickyNote, Sun, Moon, Plus, Home, Check, Trash2, RefreshCw, Map, LineChart
 } from 'lucide-react';
 
 const navItems = [
@@ -27,6 +27,7 @@ const navItems = [
   { divider: true },
   { path: '/tracking',      icon: Map,             label: 'Tracking Live' },
   { path: '/reports',       icon: BarChart3,       label: 'Report' },
+  { path: '/analytics',     icon: LineChart,       label: 'Analytics' },
   { path: '/doctors',       icon: Stethoscope,     label: 'Medici' },
   { path: '/useful-numbers',icon: Phone,           label: 'Numeri Utili' },
   { path: '/notes',         icon: StickyNote,      label: 'Block Notes' },

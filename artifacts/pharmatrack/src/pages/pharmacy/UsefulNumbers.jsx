@@ -10,8 +10,9 @@ import { Textarea } from '../../components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../../components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
 import { Badge } from '../../components/ui/badge';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import {
- Search, Plus, Trash2, Phone, Copy, ExternalLink, Ambulance, Building2, Stethoscope, HelpCircle
+ Search, Plus, Trash2, Phone, Copy, ExternalLink, Ambulance, Building2, Stethoscope, HelpCircle, Sparkles
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ensureArray } from '@/lib/collections';
@@ -30,6 +31,8 @@ export default function UsefulNumbersPage() {
  const [searchTerm, setSearchTerm] = useState('');
  const [dialogOpen, setDialogOpen] = useState(false);
  const [formData, setFormData] = useState({ name: '', phone: '', category: 'general', notes: '' });
+ const [confirmDialog, setConfirmDialog] = useState({ open: false, id: null, name: '' });
+ const [presetsOpen, setPresetsOpen] = useState(false);
 
  useEffect(() => { fetchNumbers(); }, []);
 
@@ -57,11 +60,24 @@ export default function UsefulNumbersPage() {
  }
  };
 
- const handleDelete = async (id) => {
- if (!window.confirm('Eliminare questo numero?')) return;
+ const handleDelete = (id, name) => {
+ setConfirmDialog({ open: true, id, name: name || 'questo numero' });
+ };
+
+ const handleDeleteConfirmed = async () => {
  try {
- await axios.delete(`${API}/useful-numbers/${id}`, { withCredentials: true });
+ await axios.delete(`${API}/useful-numbers/${confirmDialog.id}`, { withCredentials: true });
  toast.success('Numero eliminato');
+ fetchNumbers();
+ } catch (err) {
+ toast.error('Errore');
+ }
+ };
+
+ const handleAddPreset = async (preset) => {
+ try {
+ await axios.post(`${API}/useful-numbers`, preset, { withCredentials: true });
+ toast.success(`${preset.name} aggiunto`);
  fetchNumbers();
  } catch (err) {
  toast.error('Errore');
@@ -151,7 +167,7 @@ export default function UsefulNumbersPage() {
  <Button
  variant="ghost"
  size="icon"
- onClick={() => handleDelete(num.number_id)}
+ onClick={() => handleDelete(num.number_id, num.name)}
  className="h-8 w-8 text-destructive"
  data-testid={`delete-${num.number_id}`}
  >

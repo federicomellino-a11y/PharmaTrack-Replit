@@ -8,6 +8,7 @@ import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Textarea } from '../../components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../../components/ui/dialog';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import {
  Search, Plus, Pencil, Trash2, Stethoscope, Phone, Mail, MapPin, Clock
 } from 'lucide-react';
@@ -27,6 +28,7 @@ export default function DoctorsPage() {
  name: '', specialty: '', phone: '', email: '', address: '', notes: '',
  schedule: { mon: '', tue: '', wed: '', thu: '', fri: '', sat: '', sun: '' }
  });
+ const [confirmDialog, setConfirmDialog] = useState({ open: false, id: null, name: '' });
 
  useEffect(() => { fetchDoctors(); }, []);
 
@@ -59,10 +61,13 @@ export default function DoctorsPage() {
  }
  };
 
- const handleDelete = async (id) => {
- if (!window.confirm('Eliminare questo medico?')) return;
+ const handleDelete = (id, name) => {
+ setConfirmDialog({ open: true, id, name });
+ };
+
+ const handleDeleteConfirmed = async () => {
  try {
- await axios.delete(`${API}/doctors/${id}`, { withCredentials: true });
+ await axios.delete(`${API}/doctors/${confirmDialog.id}`, { withCredentials: true });
  toast.success('Medico eliminato');
  fetchDoctors();
  } catch (err) {
@@ -141,7 +146,7 @@ export default function DoctorsPage() {
  <Button variant="ghost"size="icon"onClick={() => handleEdit(doc)} className="h-8 w-8">
  <Pencil className="w-4 h-4"/>
  </Button>
- <Button variant="ghost"size="icon"onClick={() => handleDelete(doc.doctor_id)} className="h-8 w-8 text-destructive">
+ <Button variant="ghost"size="icon"onClick={() => handleDelete(doc.doctor_id, doc.name)} className="h-8 w-8 text-destructive">
  <Trash2 className="w-4 h-4"/>
  </Button>
  </div>
@@ -211,6 +216,13 @@ export default function DoctorsPage() {
  </form>
  </DialogContent>
  </Dialog>
+ <ConfirmDialog
+ open={confirmDialog.open}
+ onOpenChange={(open) => setConfirmDialog(prev => ({ ...prev, open }))}
+ title="Elimina medico"
+ description={`Stai per eliminare ${confirmDialog.name}. Questa azione non può essere annullata.`}
+ onConfirm={handleDeleteConfirmed}
+ />
  </div>
  </Layout>
  );

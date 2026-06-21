@@ -14,9 +14,10 @@ import {
 import {
  Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter
 } from '../../components/ui/dialog';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import {
  Search, Plus, Pencil, Trash2, Truck, Phone, Mail, Eye, EyeOff,
- Copy, Check, Zap, KeyRound
+ Copy, Check, Zap, KeyRound, TrendingUp, Package
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ensureArray } from '@/lib/collections';
@@ -53,10 +54,32 @@ export default function DriversPage() {
  password: '',
  vehicle_type: 'scooter'
  });
+ const [confirmDialog, setConfirmDialog] = useState({ open: false, id: null, name: '' });
+ const [driverStats, setDriverStats] = useState({});
 
  useEffect(() => {
  fetchDrivers();
+ fetchDriverStats();
  }, []);
+
+ const fetchDriverStats = async () => {
+ try {
+ const now = new Date();
+ const from = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+ const response = await axios.get(`${API}/deliveries?limit=500`, { withCredentials: true });
+ const deliveries = Array.isArray(response.data) ? response.data : (response.data?.deliveries || []);
+ const stats = {};
+ deliveries.forEach(d => {
+ if (!d.driver_id) return;
+ if (!stats[d.driver_id]) stats[d.driver_id] = { total: 0, month: 0, active: 0 };
+ stats[d.driver_id].total++;
+ const date = d.created_at ? d.created_at.split('T')[0] : '';
+ if (date >= from) stats[d.driver_id].month++;
+ if (['assigned','picked_up','in_transit'].includes(d.status)) stats[d.driver_id].active++;
+ });
+ setDriverStats(stats);
+ } catch { }
+ };
 
  const fetchDrivers = async () => {
  try {
@@ -127,10 +150,13 @@ export default function DriversPage() {
  }
  };
 
- const handleDelete = async (driverId) => {
- if (!window.confirm('Eliminare questo fattorino?')) return;
+ const handleDelete = (driverId, name) => {
+ setConfirmDialog({ open: true, id: driverId, name: name || 'questo fattorino' });
+ };
+
+ const handleDeleteConfirmed = async () => {
  try {
- await axios.delete(`${API}/drivers/${driverId}`, { withCredentials: true });
+ await axios.delete(`${API}/drivers/${confirmDialog.id}`, { withCredentials: true });
  toast.success('Fattorino eliminato');
  fetchDrivers();
  } catch (err) {
@@ -257,7 +283,7 @@ export default function DriversPage() {
  <Button
  variant="ghost"
  size="icon"
- onClick={() => handleDelete(driver.driver_id)}
+ onClick={() => handleDelete(driver.driver_id, driver.name)}
  className="h-8 w-8 text-zinc-400 hover:text-red-400"
  data-testid={`delete-driver-${driver.driver_id}`}
  >
@@ -287,6 +313,22 @@ export default function DriversPage() {
  data-testid={`toggle-driver-${driver.driver_id}`}
  />
  </div>
+ {driverStats[driver.driver_id] && (
+ <div className="mt-3 pt-3 border-t border-zinc-700/50 grid grid-cols-3 gap-2 text-center">
+ <div>
+ <div className="text-base font-bold text-white">{driverStats[driver.driver_id].month}</div>
+ <div className="text-xs text-zinc-500">Questo mese</div>
+ </div>
+ <div>
+ <div className="text-base font-bold text-teal-400">{driverStats[driver.driver_id].active}</div>
+ <div className="text-xs text-zinc-500">In corso</div>
+ </div>
+ <div>
+ <div className="text-base font-bold text-zinc-300">{driverStats[driver.driver_id].total}</div>
+ <div className="text-xs text-zinc-500">Totale</div>
+ </div>
+ </div>
+ )}
  </CardContent>
  </Card>
  ))}
@@ -471,6 +513,13 @@ export default function DriversPage() {
  </DialogContent>
  </Dialog>
 
+ <ConfirmDialog
+ open={confirmDialog.open}
+ onOpenChange={(open) => setConfirmDialog(prev => ({ ...prev, open }))}
+ title="Elimina fattorino"
+ description={`Stai per eliminare ${confirmDialog.name}. L'account verrà disattivato.`}
+ onConfirm={handleDeleteConfirmed}
+ />
  </Layout>
  );
 }

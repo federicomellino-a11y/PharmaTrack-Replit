@@ -8,8 +8,10 @@ import { Input } from '../../components/ui/input';
 import { Label } from '../../components/ui/label';
 import { Textarea } from '../../components/ui/textarea';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../../components/ui/dialog';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '../../components/ui/select';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import {
- Search, Plus, Pencil, Trash2, StickyNote, Pin, PinOff
+ Search, Plus, Pencil, Trash2, StickyNote, Pin, PinOff, Link2
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { ensureArray } from '@/lib/collections';
@@ -30,6 +32,7 @@ export default function NotesPage() {
  const [dialogOpen, setDialogOpen] = useState(false);
  const [editing, setEditing] = useState(null);
  const [formData, setFormData] = useState({ title: '', content: '', color: 'default', pinned: false });
+ const [confirmDialog, setConfirmDialog] = useState({ open: false, id: null });
 
  useEffect(() => { fetchNotes(); }, []);
 
@@ -62,10 +65,13 @@ export default function NotesPage() {
  }
  };
 
- const handleDelete = async (id) => {
- if (!window.confirm('Eliminare questa nota?')) return;
+ const handleDelete = (id) => {
+ setConfirmDialog({ open: true, id });
+ };
+
+ const handleDeleteConfirmed = async () => {
  try {
- await axios.delete(`${API}/notes/${id}`, { withCredentials: true });
+ await axios.delete(`${API}/notes/${confirmDialog.id}`, { withCredentials: true });
  toast.success('Nota eliminata');
  fetchNotes();
  } catch (err) {
@@ -282,6 +288,13 @@ export default function NotesPage() {
  </form>
  </DialogContent>
  </Dialog>
+ <ConfirmDialog
+ open={confirmDialog.open}
+ onOpenChange={(open) => setConfirmDialog(prev => ({ ...prev, open }))}
+ title="Elimina nota"
+ description="Questa azione non può essere annullata."
+ onConfirm={handleDeleteConfirmed}
+ />
  </div>
  </Layout>
  );

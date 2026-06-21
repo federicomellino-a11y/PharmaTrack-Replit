@@ -11,6 +11,7 @@ import AddressAutocomplete from '../../components/AddressAutocomplete';
 import { Badge } from '../../components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from '../../components/ui/dialog';
 import { ScrollArea } from '../../components/ui/scroll-area';
+import { ConfirmDialog } from '../../components/ui/ConfirmDialog';
 import {
   Search, Plus, Pencil, Trash2, Phone, MapPin, User, FileText,
   Mail, CreditCard, Package, Clock, Euro, ArrowLeft,
@@ -143,6 +144,7 @@ export default function CustomersPage() {
   const [customerStats, setCustomerStats] = useState(null);
   const [loadingStats, setLoadingStats] = useState(false);
   const [formData, setFormData] = useState(emptyForm);
+  const [confirmDialog, setConfirmDialog] = useState({ open: false, id: null, name: '' });
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -230,8 +232,12 @@ export default function CustomersPage() {
     }
   };
 
-  const handleDelete = async (customerId) => {
-    if (!window.confirm('Eliminare questo cliente?')) return;
+  const handleDelete = (customerId, name) => {
+    setConfirmDialog({ open: true, id: customerId, name: name || 'questo cliente' });
+  };
+
+  const handleDeleteConfirmed = async () => {
+    const customerId = confirmDialog.id;
     try {
       await axios.delete(`${API}/customers/${customerId}`, { withCredentials: true });
       setCustomers((prev) => ensureArray(prev).filter((customer) => customer.customer_id !== customerId));
@@ -880,6 +886,13 @@ export default function CustomersPage() {
             </form>
           </DialogContent>
         </Dialog>
+      <ConfirmDialog
+        open={confirmDialog.open}
+        onOpenChange={(open) => setConfirmDialog(prev => ({ ...prev, open }))}
+        title="Elimina cliente"
+        description={`Stai per eliminare ${confirmDialog.name}. Tutte le consegne associate saranno mantenute in archivio.`}
+        onConfirm={handleDeleteConfirmed}
+      />
       </div>
     </Layout>
   );
