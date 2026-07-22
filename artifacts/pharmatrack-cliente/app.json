@@ -1,0 +1,48 @@
+{
+  "expo": {
+    "name": "PharmaTrack Cliente",
+    "slug": "pharmatrack-cliente",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "pharmatrack-cliente",
+    "userInterfaceStyle": "automatic",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/images/icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#1B9E80"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.pharmatrack.cliente"
+    },
+    "android": {
+      "package": "com.pharmatrack.cliente"
+    },
+    "web": {
+      "favicon": "./assets/images/icon.png"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "origin": "https://replit.com/"
+        }
+      ],
+      "expo-font",
+      "expo-web-browser",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "PharmaTrack ha bisogno di accedere alle foto per caricare la ricetta medica.",
+          "cameraPermission": "PharmaTrack ha bisogno della fotocamera per fotografare la ricetta medica."
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
